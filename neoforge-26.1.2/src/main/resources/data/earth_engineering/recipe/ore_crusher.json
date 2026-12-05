@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IPI",
+    "IAI",
+    "BBB"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "P": "minecraft:piston",
+    "A": "minecraft:anvil",
+    "B": "minecraft:stone_bricks"
+  },
+  "result": {
+    "id": "earth_engineering:ore_crusher",
+    "count": 1
+  }
+}

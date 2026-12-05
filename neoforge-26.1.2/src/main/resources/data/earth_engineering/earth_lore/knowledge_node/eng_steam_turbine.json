@@ -1,0 +1,11 @@
+{
+  "id": "earth_engineering:eng_steam_turbine",
+  "discipline": "earth_engineering:eng",
+  "title": "Electromagnetic Steam Turbines",
+  "prerequisites": [
+    "earth_engineering:eng_steam_boiler"
+  ],
+  "tier": 2,
+  "x": 240,
+  "y": 90
+}

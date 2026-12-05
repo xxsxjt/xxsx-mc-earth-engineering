@@ -1,0 +1,12 @@
+{
+  "id": "earth_engineering:eng_capacitor_grid",
+  "discipline": "earth_engineering:eng",
+  "title": "Portable Capacitor & Power Grid",
+  "prerequisites": [
+    "earth_engineering:eng_steam_turbine",
+    "earth_engineering:eng_ore_crushing"
+  ],
+  "tier": 3,
+  "x": 360,
+  "y": 0
+}

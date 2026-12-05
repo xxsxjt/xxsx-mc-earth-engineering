@@ -1,0 +1,11 @@
+{
+  "id": "earth_engineering:eng_steam_boiler",
+  "discipline": "earth_engineering:eng",
+  "title": "Rankine Steam Boilers",
+  "prerequisites": [
+    "earth_engineering:eng_root"
+  ],
+  "tier": 1,
+  "x": 120,
+  "y": 90
+}

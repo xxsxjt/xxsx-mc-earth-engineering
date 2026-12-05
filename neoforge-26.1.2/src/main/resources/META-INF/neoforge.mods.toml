@@ -1,0 +1,34 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="AGPL-3.0-only"
+
+[[mods]]
+modId="earth_engineering"
+version="0.1.0"
+displayName="地球：工程学 (Earth: Engineering)"
+authors="xxsxjt"
+description='''
+Independent Industrial Engineering, Steam Power, Mechanical Crushing & Structural Load mod for the Earth (Hardcore) Series.
+Adds Steam Boiler, Steam Turbine, Ore Crusher, Steel Truss, Engineer Wrench, Pressure Gauge, Copper Coil, and Capacitor Cell.
+'''
+
+[[dependencies.earth_engineering]]
+modId="neoforge"
+type="required"
+versionRange="[26.1.2,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.earth_engineering]]
+modId="minecraft"
+type="required"
+versionRange="[26.1.2,26.2)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.earth_engineering]]
+modId="earth_core"
+type="required"
+versionRange="[0.7.4,)"
+ordering="AFTER"
+side="BOTH"

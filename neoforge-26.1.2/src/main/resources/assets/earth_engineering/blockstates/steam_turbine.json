@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "running=false": {
+      "model": "earth_engineering:block/steam_turbine"
+    },
+    "running=true": {
+      "model": "earth_engineering:block/steam_turbine_running"
+    }
+  }
+}

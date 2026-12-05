@@ -1,0 +1,11 @@
+{
+  "id": "earth_engineering:eng_structural_truss",
+  "discipline": "earth_engineering:eng",
+  "title": "Load-Bearing Steel Trusses",
+  "prerequisites": [
+    "earth_engineering:eng_root"
+  ],
+  "tier": 1,
+  "x": 120,
+  "y": 0
+}

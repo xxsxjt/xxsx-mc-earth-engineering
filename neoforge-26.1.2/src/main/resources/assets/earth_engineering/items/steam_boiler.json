@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "earth_engineering:block/steam_boiler"
+  }
+}

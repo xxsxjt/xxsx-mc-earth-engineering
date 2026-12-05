@@ -1,0 +1,11 @@
+{
+  "id": "earth_engineering:eng_ore_crushing",
+  "discipline": "earth_engineering:eng",
+  "title": "Mechanized Ore Crushing",
+  "prerequisites": [
+    "earth_engineering:eng_structural_truss"
+  ],
+  "tier": 2,
+  "x": 240,
+  "y": 0
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CWC",
+    "IWI",
+    "CRC"
+  ],
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "W": "earth_engineering:copper_coil",
+    "I": "minecraft:iron_ingot",
+    "R": "minecraft:redstone"
+  },
+  "result": {
+    "id": "earth_engineering:steam_turbine",
+    "count": 1
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "earth_engineering:steam_boiler",
+    "earth_engineering:steam_turbine",
+    "earth_engineering:ore_crusher",
+    "earth_engineering:steel_truss"
+  ]
+}

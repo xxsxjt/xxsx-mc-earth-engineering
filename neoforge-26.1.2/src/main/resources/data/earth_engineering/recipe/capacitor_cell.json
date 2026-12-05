@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "C C",
+    "IWI",
+    "IRI"
+  ],
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "I": "minecraft:iron_ingot",
+    "W": "earth_engineering:copper_coil",
+    "R": "minecraft:redstone_block"
+  },
+  "result": {
+    "id": "earth_engineering:capacitor_cell",
+    "count": 1
+  }
+}

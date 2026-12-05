@@ -1,0 +1,77 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.148'
+}
+
+version = '0.1.0'
+group = 'com.xxsx.earth.engineering'
+base.archivesName = 'earth-engineering-neoforge-26.1.2'
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+neoForge {
+    version = '26.1.2.124'
+    runs {
+        server {
+            server()
+            gameDirectory = project.file('runs/server')
+            programArgument('--nogui')
+        }
+    }
+    mods {
+        earth_engineering {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    def resolveDep = { String fn, List<String> cs ->
+        for (String c : cs) {
+            File f = file(c)
+            if (f.exists()) return f
+        }
+        throw new GradleException("Missing dependency " + fn + " checked: " + cs)
+    }
+    implementation files(resolveDep('earth-core-neoforge-26.1.2-beta.jar', [
+        'libs/earth-core-neoforge-26.1.2-beta.jar',
+        '../../xxsx-mc-earth-core/neoforge-26.1.2/build/libs/earth-core-neoforge-26.1.2-beta.jar',
+        '/app/applet/deliverables/earth-core-neoforge-26.1.2-beta.jar'
+    ]))
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.2'
+}
+
+configurations {
+    testCompileClasspath.extendsFrom compileClasspath
+    testRuntimeClasspath.extendsFrom runtimeClasspath
+}
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
+}
+
+jar {
+    archiveFileName = "${base.archivesName.get()}-beta.jar"
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+    from('../LICENSE') { into 'META-INF' }
+    manifest {
+        attributes([
+            'Specification-Title'     : 'earth_engineering',
+            'Specification-Vendor'    : 'xxsx',
+            'Specification-Version'   : '1',
+            'Implementation-Title'    : project.name,
+            'Implementation-Version'  : project.version,
+            'Implementation-Vendor'   : 'xxsx'
+        ])
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}

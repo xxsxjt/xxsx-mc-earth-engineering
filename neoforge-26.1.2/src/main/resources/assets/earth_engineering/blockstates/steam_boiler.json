@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "pressurized=false": {
+      "model": "earth_engineering:block/steam_boiler"
+    },
+    "pressurized=true": {
+      "model": "earth_engineering:block/steam_boiler_pressurized"
+    }
+  }
+}
