@@ -1,7 +1,17 @@
-# 地球：工程学 (Earth: Engineering · `earth_engineering`)
+[English](README.md) | [简体中文](README.zh-CN.md)
 
-地球（硬核）系列的独立**工业热机、机械传动与结构工程学科模组**（Minecraft `26.1.2` / NeoForge `26.1.2.124` / JDK `25` / `AGPL-3.0-only`）。
+# Earth: Engineering (`earth_engineering`)
 
-- **核心方块**：`steam_boiler`（工业蒸汽锅炉）、`steam_turbine`（蒸汽涡轮发电机）、`ore_crusher`（机械矿石破碎机）、`steel_truss`（承重结构钢桁架）
-- **核心物品**：`engineer_wrench`（工程扳手）、`pressure_gauge`（压力万用表）、`copper_coil`（电磁铜线圈）、`crushed_ore_pack`（精碎矿粉包）、`capacitor_cell`（便携储能电容）
-- **跨学科联动**：通过 `earth_core v0.7.4` `MechanicalKineticApi` 与 `EnergyTransferService` 识别来自原版、`earth_forging`（锻造炉）与 `earth_xuanxue`（灵火）的热源，破碎矿粉无缝接入 `earth_chemistry` 浸出链，并提供 `ENG` 可选学识树（6 节点）与 Create/AE2/GregTech 软兼容。
+Standalone **industrial heat engines, mechanical kinetics, and structural engineering** discipline mod for the Earth (Hardcore) series (Minecraft `26.1.2` / NeoForge `26.1.2.124` / JDK `25` / `AGPL-3.0-only`).
+
+- **Core Blocks**: `steam_boiler` (Industrial Steam Boiler), `steam_turbine` (Steam Turbine Generator), `ore_crusher` (Mechanical Ore Crusher), `steel_truss` (Load-Bearing Steel Truss)
+- **Core Items**: `engineer_wrench` (Engineer's Wrench), `pressure_gauge` (Pressure Gauge), `copper_coil` (Electromagnetic Copper Coil), `crushed_ore_pack` (Crushed Ore Pack), `capacitor_cell` (Portable Capacitor Cell)
+- **Cross-Discipline Integration**: Recognizes heat sources from vanilla, `earth_forging` (forge hearths), and `earth_xuanxue` (spirit fire) via `earth_core v0.7.4` `MechanicalKineticApi` and `EnergyTransferService`; feeds crushed ore directly into `earth_chemistry` leaching chains; provides an optional `ENG` knowledge tree (6 nodes) and soft compatibility with Create, AE2, and GregTech.
+
+## Governance & Compliance
+
+- [NOTICE.md](./NOTICE.md) — Original authorship, public API/format references & non-affiliation notice
+- [CONTRIBUTING.md](./CONTRIBUTING.md) — Contribution & bilingual documentation guidelines
+- [SECURITY.md](./SECURITY.md) — Security policy & issue reporting
+- [CHANGELOG.md](./CHANGELOG.md) — Version history
+- [LICENSE](./LICENSE) — GNU AGPLv3
