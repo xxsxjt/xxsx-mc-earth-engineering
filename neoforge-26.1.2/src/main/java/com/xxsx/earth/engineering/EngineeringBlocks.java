@@ -12,12 +12,17 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -39,7 +44,7 @@ public final class EngineeringBlocks {
 
     public static final DeferredBlock<Block> ORE_CRUSHER = BLOCKS.registerBlock(
             "ore_crusher", OreCrusherBlock::new,
-            () -> BlockBehaviour.Properties.of().strength(4.5f, 8.0f).sound(SoundType.ANVIL).requiresCorrectToolForDrops());
+            () -> BlockBehaviour.Properties.of().strength(4.2f, 8.0f).sound(SoundType.ANVIL).requiresCorrectToolForDrops());
 
     public static final DeferredBlock<Block> STEEL_TRUSS = BLOCKS.registerBlock(
             "steel_truss", SteelTrussBlock::new,
@@ -52,41 +57,15 @@ public final class EngineeringBlocks {
         String id = BuiltInRegistries.BLOCK.getKey(below.getBlock()).toString();
         var spec = EarthCoreApi.engineering().findHeatSource(id);
         if (spec.isPresent()) {
-            return new double[] { spec.get().heatOutputWatts(), spec.get().maxTempCelsius() };
+            return new double[]{spec.get().heatOutputWatts(), spec.get().maxTempCelsius()};
         }
-        if (below.is(Blocks.FIRE) || below.is(Blocks.SOUL_FIRE)) {
-            return new double[] { 780.0, 620.0 };
-        }
-        if (id.contains("forge_hearth")) {
-            return new double[] { 1850.0, 1450.0 };
-        }
-        if (id.contains("spirit_fire") || id.contains("alchemy_furnace")) {
-            return new double[] { 1500.0, 1200.0 };
-        }
-        return new double[] { 0.0, 25.0 };
+        if (below.is(Blocks.FIRE) || below.is(Blocks.SOUL_FIRE) || below.is(Blocks.CAMPFIRE)) return new double[]{900.0, 520.0};
+        if (below.is(Blocks.MAGMA_BLOCK) || below.is(Blocks.LAVA)) return new double[]{1800.0, 950.0};
+        if (id.contains("forge_hearth")) return new double[]{2400.0, 1250.0};
+        return new double[]{0.0, 20.0};
     }
 
-    static boolean hasPressurizedBoilerNeighbor(Level level, BlockPos pos) {
-        for (Direction dir : Direction.values()) {
-            BlockState ns = level.getBlockState(pos.relative(dir));
-            if (ns.is(STEAM_BOILER.get()) && ns.getValue(SteamBoilerBlock.PRESSURIZED)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    static boolean hasActiveTurbineNeighbor(Level level, BlockPos pos) {
-        for (Direction dir : Direction.values()) {
-            BlockState ns = level.getBlockState(pos.relative(dir));
-            if (ns.is(STEAM_TURBINE.get()) && ns.getValue(SteamTurbineBlock.RUNNING)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    public static final class SteamBoilerBlock extends Block {
+    public static final class SteamBoilerBlock extends Block implements EntityBlock {
         public static final BooleanProperty PRESSURIZED = BooleanProperty.create("pressurized");
 
         public SteamBoilerBlock(Properties props) {
@@ -100,35 +79,40 @@ public final class EngineeringBlocks {
         }
 
         @Override
+        public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+            return new EngineeringBlockEntities.SteamBoilerBlockEntity(pos, state);
+        }
+
+        @Override
+        public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+            if (level.isClientSide()) return null;
+            return type == EngineeringBlockEntities.STEAM_BOILER_BE.get()
+                    ? (lvl, p, st, be) -> EngineeringBlockEntities.SteamBoilerBlockEntity.serverTick(
+                            lvl, p, st, (EngineeringBlockEntities.SteamBoilerBlockEntity) be)
+                    : null;
+        }
+
+        @Override
         protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hit) {
             if (level.isClientSide()) return InteractionResult.SUCCESS;
-            double[] heat = queryHeatBelow(level, pos);
+            if (!(level.getBlockEntity(pos) instanceof EngineeringBlockEntities.SteamBoilerBlockEntity be)) return InteractionResult.PASS;
             if (stack.is(Items.WATER_BUCKET)) {
-                if (heat[1] < 100.0) {
-                    player.sendOverlayMessage(Component.translatable("message.earth_engineering.boiler_need_heat"));
-                    return InteractionResult.CONSUME;
+                if (be.addWaterBucket()) {
+                    if (!player.isCreative()) player.setItemInHand(hand, new ItemStack(Items.BUCKET));
+                    playFx(level, pos, SoundEvents.BUCKET_EMPTY, ParticleTypes.SPLASH);
+                    player.sendOverlayMessage(Component.translatable("message.earth_engineering.boiler_water_added", be.waterMb()));
+                    return InteractionResult.SUCCESS;
                 }
-                player.setItemInHand(hand, new ItemStack(Items.BUCKET));
-                level.setBlock(pos, state.setValue(PRESSURIZED, true), 3);
-                double bar = EarthCoreApi.engineering().steamPressureBar(heat[1]);
-                playFx(level, pos, SoundEvents.FIRE_EXTINGUISH, ParticleTypes.CLOUD);
-                player.sendOverlayMessage(Component.translatable("message.earth_engineering.boiler_pressurized", String.format("%.1f", bar), (int) heat[1]));
-                return InteractionResult.SUCCESS;
             }
-            if (stack.is(EngineeringItems.PRESSURE_GAUGE.get()) || stack.is(EngineeringItems.ENGINEER_WRENCH.get())) {
-                double bar = state.getValue(PRESSURIZED) ? EarthCoreApi.engineering().steamPressureBar(heat[1]) : 0.0;
-                player.sendOverlayMessage(Component.translatable("message.earth_engineering.boiler_status",
-                        state.getValue(PRESSURIZED) ? "PRESSURIZED" : "COLD",
-                        String.format("%.1f", bar), (int) heat[0]));
-                return InteractionResult.SUCCESS;
-            }
-            player.sendOverlayMessage(Component.translatable("message.earth_engineering.boiler_hint"));
+            double[] heat = queryHeatBelow(level, pos);
+            player.sendOverlayMessage(Component.translatable("message.earth_engineering.boiler_live_status",
+                    be.waterMb(), String.format("%.1f", be.steamBar()), (int) heat[1]));
             return InteractionResult.CONSUME;
         }
     }
 
-    public static final class SteamTurbineBlock extends Block {
+    public static final class SteamTurbineBlock extends Block implements EntityBlock {
         public static final BooleanProperty RUNNING = BooleanProperty.create("running");
 
         public SteamTurbineBlock(Properties props) {
@@ -142,51 +126,80 @@ public final class EngineeringBlocks {
         }
 
         @Override
-        protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
-                                              Player player, InteractionHand hand, BlockHitResult hit) {
-            if (level.isClientSide()) return InteractionResult.SUCCESS;
-            boolean steam = hasPressurizedBoilerNeighbor(level, pos);
-            if (!steam) {
-                level.setBlock(pos, state.setValue(RUNNING, false), 3);
-                player.sendOverlayMessage(Component.translatable("message.earth_engineering.turbine_need_boiler"));
-                return InteractionResult.CONSUME;
-            }
-            level.setBlock(pos, state.setValue(RUNNING, true), 3);
-            double bar = EarthCoreApi.engineering().steamPressureBar(420.0);
-            double rpm = EngineeringMath.turbineRpm(bar);
-            double watts = EngineeringMath.electricalWatts(1200.0, 420.0);
-            if (stack.is(EngineeringItems.CAPACITOR_CELL.get())) {
-                stack.setDamageValue(0);
-                playFx(level, pos, SoundEvents.BEACON_POWER_SELECT, ParticleTypes.ELECTRIC_SPARK);
-                player.sendOverlayMessage(Component.translatable("message.earth_engineering.capacitor_charged", (int) watts));
-                return InteractionResult.SUCCESS;
-            }
-            playFx(level, pos, SoundEvents.PISTON_EXTEND, ParticleTypes.CLOUD);
-            player.sendOverlayMessage(Component.translatable("message.earth_engineering.turbine_running", (int) rpm, (int) watts));
-            return InteractionResult.SUCCESS;
+        public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+            return new EngineeringBlockEntities.SteamTurbineBlockEntity(pos, state);
         }
-    }
 
-    public static final class OreCrusherBlock extends Block {
-        public OreCrusherBlock(Properties props) { super(props); }
+        @Override
+        public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+            if (level.isClientSide()) return null;
+            return type == EngineeringBlockEntities.STEAM_TURBINE_BE.get()
+                    ? (lvl, p, st, be) -> EngineeringBlockEntities.SteamTurbineBlockEntity.serverTick(
+                            lvl, p, st, (EngineeringBlockEntities.SteamTurbineBlockEntity) be)
+                    : null;
+        }
 
         @Override
         protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hit) {
             if (level.isClientSide()) return InteractionResult.SUCCESS;
-            boolean powered = hasActiveTurbineNeighbor(level, pos) || hasPressurizedBoilerNeighbor(level, pos) || level.hasNeighborSignal(pos);
-            boolean manualWrench = player.getOffhandItem().is(EngineeringItems.ENGINEER_WRENCH.get());
-            if (!powered && !manualWrench) {
-                player.sendOverlayMessage(Component.translatable("message.earth_engineering.crusher_need_power"));
-                return InteractionResult.CONSUME;
+            if (!(level.getBlockEntity(pos) instanceof EngineeringBlockEntities.SteamTurbineBlockEntity be)) return InteractionResult.PASS;
+            if (stack.is(EngineeringItems.CAPACITOR_CELL.get()) && be.consumeWatts(500.0)) {
+                stack.setDamageValue(0);
+                playFx(level, pos, SoundEvents.BEACON_POWER_SELECT, ParticleTypes.ELECTRIC_SPARK);
+                player.sendOverlayMessage(Component.translatable("message.earth_engineering.capacitor_charged", (int) be.storedWatts()));
+                return InteractionResult.SUCCESS;
+            }
+            player.sendOverlayMessage(Component.translatable("message.earth_engineering.turbine_running", (int) be.rpm(), (int) be.storedWatts()));
+            return InteractionResult.SUCCESS;
+        }
+    }
+
+    public static final class OreCrusherBlock extends Block implements EntityBlock {
+        public OreCrusherBlock(Properties props) { super(props); }
+
+        @Override
+        public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+            return new EngineeringBlockEntities.OreCrusherBlockEntity(pos, state);
+        }
+
+        @Override
+        public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+            if (level.isClientSide()) return null;
+            return type == EngineeringBlockEntities.ORE_CRUSHER_BE.get()
+                    ? (lvl, p, st, be) -> EngineeringBlockEntities.OreCrusherBlockEntity.serverTick(
+                            lvl, p, st, (EngineeringBlockEntities.OreCrusherBlockEntity) be)
+                    : null;
+        }
+
+        @Override
+        protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                              Player player, InteractionHand hand, BlockHitResult hit) {
+            if (level.isClientSide()) return InteractionResult.SUCCESS;
+            if (!(level.getBlockEntity(pos) instanceof EngineeringBlockEntities.OreCrusherBlockEntity be)) return InteractionResult.PASS;
+            if (!be.outputStack().isEmpty()) {
+                ItemStack out = be.takeOutput();
+                giveOrDrop(player, out);
+                playFx(level, pos, SoundEvents.ITEM_PICKUP, ParticleTypes.HAPPY_VILLAGER);
+                player.sendOverlayMessage(Component.translatable("message.earth_engineering.crushed_collected", out.getCount()));
+                return InteractionResult.SUCCESS;
             }
             if (stack.is(Items.RAW_IRON) || stack.is(Items.RAW_COPPER) || stack.is(Items.RAW_GOLD)) {
-                stack.shrink(1);
-                int yield = EngineeringMath.crushingYield(powered);
-                giveOrDrop(player, new ItemStack(EngineeringItems.CRUSHED_ORE_PACK.get(), yield));
-                playFx(level, pos, SoundEvents.ANVIL_LAND, ParticleTypes.CRIT);
-                player.sendOverlayMessage(Component.translatable("message.earth_engineering.crushed_ore", yield));
-                return InteractionResult.SUCCESS;
+                boolean manualWrench = player.getOffhandItem().is(EngineeringItems.ENGINEER_WRENCH.get());
+                if (manualWrench) {
+                    Item dust = EngineeringBlockEntities.crushedDustForRawOre(stack.getItem());
+                    stack.shrink(1);
+                    giveOrDrop(player, new ItemStack(dust, 1));
+                    playFx(level, pos, SoundEvents.ANVIL_LAND, ParticleTypes.CRIT);
+                    player.sendOverlayMessage(Component.translatable("message.earth_engineering.crushed_ore", 1));
+                    return InteractionResult.SUCCESS;
+                }
+                if (be.insertOre(stack)) {
+                    if (!player.isCreative()) stack.shrink(1);
+                    playFx(level, pos, SoundEvents.PISTON_EXTEND, ParticleTypes.CRIT);
+                    player.sendOverlayMessage(Component.translatable("message.earth_engineering.crusher_started"));
+                    return InteractionResult.SUCCESS;
+                }
             }
             if (stack.is(Items.COBBLESTONE) || stack.is(Items.COBBLED_DEEPSLATE)) {
                 stack.shrink(1);
@@ -196,7 +209,8 @@ public final class EngineeringBlocks {
                 player.sendOverlayMessage(Component.translatable("message.earth_engineering.crushed_stone"));
                 return InteractionResult.SUCCESS;
             }
-            player.sendOverlayMessage(Component.translatable("message.earth_engineering.crusher_hint"));
+            int pct = (be.progressTicks() * 100) / EngineeringBlockEntities.CRUSHER_PROCESS_TICKS;
+            player.sendOverlayMessage(Component.translatable("message.earth_engineering.crusher_status", pct));
             return InteractionResult.CONSUME;
         }
     }

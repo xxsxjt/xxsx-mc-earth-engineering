@@ -48,4 +48,15 @@ public final class EngineeringMath {
     public static int crushingYield(boolean poweredByTurbine) {
         return poweredByTurbine ? 3 : 2;
     }
+
+    public static double stepBoilerPressure(double currentBar, int waterMb, double heatCelsius) {
+        if (waterMb <= 0 || heatCelsius < 100.0) {
+            return Math.max(0.0, currentBar - 0.15);
+        }
+        double targetBar = Math.min(18.0, Math.max(1.0, (heatCelsius - 100.0) / 45.0));
+        if (currentBar < targetBar) {
+            return Math.min(targetBar, currentBar + 0.25);
+        }
+        return Math.max(targetBar, currentBar - 0.05);
+    }
 }

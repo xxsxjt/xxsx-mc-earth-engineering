@@ -43,6 +43,10 @@ public final class EngineeringItems {
             ITEMS.registerSimpleItem("copper_coil", () -> new Item.Properties().stacksTo(64));
     public static final DeferredItem<Item> CRUSHED_ORE_PACK =
             ITEMS.registerSimpleItem("crushed_ore_pack", () -> new Item.Properties().stacksTo(64));
+    public static final DeferredItem<Item> CRUSHED_COPPER_DUST =
+            ITEMS.registerSimpleItem("crushed_copper_dust", () -> new Item.Properties().stacksTo(64));
+    public static final DeferredItem<Item> CRUSHED_GOLD_DUST =
+            ITEMS.registerSimpleItem("crushed_gold_dust", () -> new Item.Properties().stacksTo(64));
     public static final DeferredItem<Item> CAPACITOR_CELL =
             ITEMS.registerItem("capacitor_cell", CapacitorCellItem::new, () -> new Item.Properties().stacksTo(1).durability(16));
 
@@ -59,6 +63,8 @@ public final class EngineeringItems {
                         output.accept(PRESSURE_GAUGE.get());
                         output.accept(COPPER_COIL.get());
                         output.accept(CRUSHED_ORE_PACK.get());
+                        output.accept(CRUSHED_COPPER_DUST.get());
+                        output.accept(CRUSHED_GOLD_DUST.get());
                         output.accept(CAPACITOR_CELL.get());
                     })
                     .build());

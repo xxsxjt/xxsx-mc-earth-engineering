@@ -24,5 +24,12 @@
   "message.earth_engineering.truss_inspect": "Steel Truss Span: %s linked trusses | Safety Factor: %sx",
   "message.earth_engineering.gauge_summary": "Engineering SPI: %s Heat Sources | %s Kinetic Loads | %s Vanilla Anomalies",
   "message.earth_engineering.capacitor_empty": "Capacitor Cell depleted! Recharge it on a running Steam Turbine.",
-  "message.earth_engineering.capacitor_discharge": "Discharged electromagnetic pulse hitting %s nearby targets!"
+  "message.earth_engineering.capacitor_discharge": "Discharged electromagnetic pulse hitting %s nearby targets!",
+  "item.earth_engineering.crushed_copper_dust": "Crushed Copper Dust",
+  "item.earth_engineering.crushed_gold_dust": "Crushed Gold Dust",
+  "message.earth_engineering.boiler_water_added": "Steam Boiler refilled (%s mB water).",
+  "message.earth_engineering.boiler_live_status": "Steam Boiler: %s mB water · %s bar · Heat %s°C",
+  "message.earth_engineering.crushed_collected": "Collected %sx Crushed Ore Dust!",
+  "message.earth_engineering.crusher_started": "Ore loaded into Crusher — requires adjacent Steam Turbine or Redstone!",
+  "message.earth_engineering.crusher_status": "Ore Crusher progress: %s%% (connect Steam Turbine or Redstone)"
 }
