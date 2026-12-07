@@ -4,7 +4,7 @@ license="AGPL-3.0-only"
 
 [[mods]]
 modId="earth_engineering"
-version="0.1.0"
+version="0.3.0"
 displayName="地球：工程学 (Earth: Engineering)"
 authors="xxsxjt"
 description='''

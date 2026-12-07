@@ -3,7 +3,7 @@
   "block.earth_engineering.steam_boiler": "Industrial Steam Boiler",
   "block.earth_engineering.steam_turbine": "Steam Turbine Dynamo",
   "block.earth_engineering.ore_crusher": "Mechanical Ore Crusher",
-  "block.earth_engineering.steel_truss": "Load-Bearing Steel Truss",
+  "block.earth_engineering.steel_truss": "Wrought Iron Truss",
   "item.earth_engineering.engineer_wrench": "Engineer's Wrench",
   "item.earth_engineering.pressure_gauge": "Industrial Pressure & Multimeter",
   "item.earth_engineering.copper_coil": "Electromagnetic Copper Coil",
@@ -31,5 +31,6 @@
   "message.earth_engineering.boiler_live_status": "Steam Boiler: %s mB water · %s bar · Heat %s°C",
   "message.earth_engineering.crushed_collected": "Collected %sx Crushed Ore Dust!",
   "message.earth_engineering.crusher_started": "Ore loaded into Crusher — requires adjacent Steam Turbine or Redstone!",
-  "message.earth_engineering.crusher_status": "Ore Crusher progress: %s%% (connect Steam Turbine or Redstone)"
+  "message.earth_engineering.crusher_status": "Ore Crusher progress: %s%% (connect Steam Turbine or Redstone)",
+  "item.earth_engineering.steel_truss": "Wrought Iron Truss"
 }

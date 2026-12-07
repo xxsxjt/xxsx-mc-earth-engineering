@@ -3,12 +3,12 @@
   "pattern": [
     " C ",
     "CGC",
-    " R "
+    " N "
   ],
   "key": {
     "C": "minecraft:copper_ingot",
     "G": "minecraft:glass",
-    "R": "minecraft:redstone"
+    "N": "minecraft:iron_nugget"
   },
   "result": {
     "id": "earth_engineering:pressure_gauge",

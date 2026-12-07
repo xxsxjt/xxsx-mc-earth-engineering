@@ -3,7 +3,7 @@
   "block.earth_engineering.steam_boiler": "工业蒸汽锅炉",
   "block.earth_engineering.steam_turbine": "蒸汽涡轮发电机",
   "block.earth_engineering.ore_crusher": "机械矿石破碎机",
-  "block.earth_engineering.steel_truss": "承重结构钢桁架",
+  "block.earth_engineering.steel_truss": "锻铁桁架",
   "item.earth_engineering.engineer_wrench": "工程师扳手",
   "item.earth_engineering.pressure_gauge": "工业压力万用表",
   "item.earth_engineering.copper_coil": "电磁铜线圈",
@@ -31,5 +31,6 @@
   "message.earth_engineering.boiler_live_status": "蒸汽锅炉：水量 %s mB · 气压 %s bar · 热源 %s°C",
   "message.earth_engineering.crushed_collected": "从碎矿机取出 %s 份粉碎矿粉！",
   "message.earth_engineering.crusher_started": "已装入原矿——需相邻蒸汽涡轮或红石供能开始粉碎！",
-  "message.earth_engineering.crusher_status": "碎矿机进度：%s%%（连接蒸汽涡轮或红石供能）"
+  "message.earth_engineering.crusher_status": "碎矿机进度：%s%%（连接蒸汽涡轮或红石供能）",
+  "item.earth_engineering.steel_truss": "锻铁桁架"
 }
