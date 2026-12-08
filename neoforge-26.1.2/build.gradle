@@ -3,11 +3,17 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.148'
 }
 
-version = '0.3.0'
+version = '0.4.0'
 group = 'com.xxsx.earth.engineering'
 base.archivesName = 'earth-engineering-neoforge-26.1.2'
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+sourceSets {
+    ipnApi {
+        java.srcDir 'src/ipnApi/java'
+    }
+}
 
 neoForge {
     version = '26.1.2.124'
@@ -27,6 +33,10 @@ neoForge {
 
 repositories {
     mavenCentral()
+    maven {
+        name = 'BlameJared'
+        url = 'https://maven.blamejared.com'
+    }
 }
 
 dependencies {
@@ -37,11 +47,16 @@ dependencies {
         }
         throw new GradleException("Missing dependency " + fn + " checked: " + cs)
     }
+
     implementation files(resolveDep('earth-core-neoforge-26.1.2-beta.jar', [
         'libs/earth-core-neoforge-26.1.2-beta.jar',
         '../../xxsx-mc-earth-core/neoforge-26.1.2/build/libs/earth-core-neoforge-26.1.2-beta.jar',
         '/app/applet/deliverables/earth-core-neoforge-26.1.2-beta.jar'
     ]))
+
+    compileOnly sourceSets.ipnApi.output
+    compileOnly 'mezz.jei:jei-26.1.2-neoforge-api:29.53.0.112'
+
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.2'
 }
