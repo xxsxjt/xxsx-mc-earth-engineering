@@ -7,22 +7,30 @@ import com.xxsx.earth.engineering.EngineeringBlockEntities.SteamBoilerBlockEntit
 import com.xxsx.earth.engineering.EngineeringBlockEntities.SteamTurbineBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
@@ -30,15 +38,19 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * Industrial machine blocks for Earth: Engineering v0.4.0.
- * SteamBoiler, SteamTurbine, and OreCrusher all open real Vanilla+ 256x256 GUIs via MenuProvider
- * and drop stored contents cleanly on break (zero placeholder right-click-text machines).
+ * Industrial machine blocks for Earth: Engineering v0.5.0:
+ * - Sculpted 3D non-occluding machine silhouettes with FACING, Wrench rotation, steam/spark ambience
+ * - Climbable open-lattice Steel Truss girders & Capacitor Cell recharge from running Steam Turbines
  */
 public final class EngineeringBlocks {
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(EarthEngineering.MODID);
@@ -46,21 +58,20 @@ public final class EngineeringBlocks {
     public static final DeferredBlock<Block> STEAM_BOILER = BLOCKS.registerBlock(
             "steam_boiler",
             SteamBoilerBlock::new,
-            () -> BlockBehaviour.Properties.of().strength(4.0f).requiresCorrectToolForDrops().sound(SoundType.METAL)
+            () -> BlockBehaviour.Properties.of().strength(4.0f).requiresCorrectToolForDrops().sound(SoundType.METAL).noOcclusion()
+                    .lightLevel(s -> s.getValue(SteamBoilerBlock.PRESSURIZED) ? 9 : 0)
     );
-
     public static final DeferredBlock<Block> STEAM_TURBINE = BLOCKS.registerBlock(
             "steam_turbine",
             SteamTurbineBlock::new,
-            () -> BlockBehaviour.Properties.of().strength(4.0f).requiresCorrectToolForDrops().sound(SoundType.METAL)
+            () -> BlockBehaviour.Properties.of().strength(4.0f).requiresCorrectToolForDrops().sound(SoundType.METAL).noOcclusion()
+                    .lightLevel(s -> s.getValue(SteamTurbineBlock.RUNNING) ? 8 : 0)
     );
-
     public static final DeferredBlock<Block> ORE_CRUSHER = BLOCKS.registerBlock(
             "ore_crusher",
             OreCrusherBlock::new,
-            () -> BlockBehaviour.Properties.of().strength(4.2f).requiresCorrectToolForDrops().sound(SoundType.METAL)
+            () -> BlockBehaviour.Properties.of().strength(4.2f).requiresCorrectToolForDrops().sound(SoundType.METAL).noOcclusion()
     );
-
     public static final DeferredBlock<Block> STEEL_TRUSS = BLOCKS.registerBlock(
             "steel_truss",
             SteelTrussBlock::new,
@@ -84,6 +95,21 @@ public final class EngineeringBlocks {
         return new double[]{0.0, 25.0};
     }
 
+    private static boolean tryWrenchRotate(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player) {
+        if (!stack.is(EngineeringItems.ENGINEER_WRENCH.get()) || !state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
+            return false;
+        }
+        if (!level.isClientSide()) {
+            Direction next = state.getValue(BlockStateProperties.HORIZONTAL_FACING).getClockWise();
+            level.setBlock(pos, state.setValue(BlockStateProperties.HORIZONTAL_FACING, next), Block.UPDATE_ALL);
+            level.playSound(null, pos, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.65F, 1.45F);
+            if (level instanceof ServerLevel sl) {
+                sl.sendParticles(ParticleTypes.CRIT, pos.getX() + 0.5, pos.getY() + 0.85, pos.getZ() + 0.5, 5, 0.2, 0.15, 0.2, 0.04);
+            }
+        }
+        return true;
+    }
+
     private static InteractionResult openMachineMenu(Level level, BlockPos pos, Player player) {
         if (level.isClientSide()) return InteractionResult.SUCCESS;
         if (player instanceof ServerPlayer sp && level.getBlockEntity(pos) instanceof AbstractEngineeringMachineBE be) {
@@ -101,16 +127,52 @@ public final class EngineeringBlocks {
     }
 
     public static final class SteamBoilerBlock extends Block implements EntityBlock {
+        public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
         public static final BooleanProperty PRESSURIZED = BooleanProperty.create("pressurized");
+        private static final VoxelShape SHAPE = Block.box(1.0D, 0.0D, 1.0D, 15.0D, 16.0D, 15.0D);
 
         public SteamBoilerBlock(Properties props) {
             super(props);
-            this.registerDefaultState(this.stateDefinition.any().setValue(PRESSURIZED, false));
+            this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(PRESSURIZED, false));
         }
 
         @Override
         protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-            builder.add(PRESSURIZED);
+            builder.add(FACING, PRESSURIZED);
+        }
+
+        @Override
+        public BlockState getStateForPlacement(BlockPlaceContext ctx) {
+            return this.defaultBlockState().setValue(FACING, ctx.getHorizontalDirection().getOpposite()).setValue(PRESSURIZED, false);
+        }
+
+        @Override
+        protected BlockState rotate(BlockState state, Rotation rotation) {
+            return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+        }
+
+        @Override
+        protected BlockState mirror(BlockState state, Mirror mirror) {
+            return state.rotate(mirror.getRotation(state.getValue(FACING)));
+        }
+
+        @Override
+        protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+            return SHAPE;
+        }
+
+        @Override
+        public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
+            if (!state.getValue(PRESSURIZED)) return;
+            double x = pos.getX() + 0.5D + (random.nextDouble() - 0.5D) * 0.2D;
+            double z = pos.getZ() + 0.5D + (random.nextDouble() - 0.5D) * 0.2D;
+            level.addParticle(ParticleTypes.CLOUD, x, pos.getY() + 1.05D, z, 0.0D, 0.06D, 0.0D);
+            if (random.nextFloat() < 0.35F) {
+                level.addParticle(ParticleTypes.FLAME, x, pos.getY() + 0.16D, z, 0.0D, 0.01D, 0.0D);
+            }
+            if (random.nextFloat() < 0.1F) {
+                level.playLocalSound(x, pos.getY() + 0.7D, z, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.22F, 1.65F, false);
+            }
         }
 
         @Override
@@ -134,6 +196,9 @@ public final class EngineeringBlocks {
         @Override
         protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hit) {
+            if (tryWrenchRotate(stack, state, level, pos, player)) {
+                return InteractionResult.SUCCESS;
+            }
             if (stack.is(EngineeringItems.PRESSURE_GAUGE.get())) {
                 if (!level.isClientSide() && level.getBlockEntity(pos) instanceof SteamBoilerBlockEntity be) {
                     double[] heat = queryHeatBelow(level, pos);
@@ -155,16 +220,49 @@ public final class EngineeringBlocks {
     }
 
     public static final class SteamTurbineBlock extends Block implements EntityBlock {
+        public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
         public static final BooleanProperty RUNNING = BooleanProperty.create("running");
+        private static final VoxelShape SHAPE = Block.box(0.5D, 0.0D, 0.5D, 15.5D, 15.5D, 15.5D);
 
         public SteamTurbineBlock(Properties props) {
             super(props);
-            this.registerDefaultState(this.stateDefinition.any().setValue(RUNNING, false));
+            this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(RUNNING, false));
         }
 
         @Override
         protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-            builder.add(RUNNING);
+            builder.add(FACING, RUNNING);
+        }
+
+        @Override
+        public BlockState getStateForPlacement(BlockPlaceContext ctx) {
+            return this.defaultBlockState().setValue(FACING, ctx.getHorizontalDirection().getOpposite()).setValue(RUNNING, false);
+        }
+
+        @Override
+        protected BlockState rotate(BlockState state, Rotation rotation) {
+            return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+        }
+
+        @Override
+        protected BlockState mirror(BlockState state, Mirror mirror) {
+            return state.rotate(mirror.getRotation(state.getValue(FACING)));
+        }
+
+        @Override
+        protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+            return SHAPE;
+        }
+
+        @Override
+        public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
+            if (!state.getValue(RUNNING)) return;
+            if (random.nextFloat() < 0.45F) {
+                double x = pos.getX() + 0.25D + random.nextDouble() * 0.5D;
+                double y = pos.getY() + 0.55D + random.nextDouble() * 0.35D;
+                double z = pos.getZ() + 0.25D + random.nextDouble() * 0.5D;
+                level.addParticle(ParticleTypes.ELECTRIC_SPARK, x, y, z, 0.0D, 0.03D, 0.0D);
+            }
         }
 
         @Override
@@ -188,6 +286,18 @@ public final class EngineeringBlocks {
         @Override
         protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hit) {
+            if (tryWrenchRotate(stack, state, level, pos, player)) {
+                return InteractionResult.SUCCESS;
+            }
+            // Right-click a running Steam Turbine with a Capacitor Cell to recharge it directly!
+            if (stack.is(EngineeringItems.CAPACITOR_CELL.get()) && stack.getDamageValue() > 0 && state.getValue(RUNNING)) {
+                if (level instanceof ServerLevel sl) {
+                    stack.setDamageValue(Math.max(0, stack.getDamageValue() - 4));
+                    sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, 16, 0.3, 0.25, 0.3, 0.06);
+                    sl.playSound(null, pos, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.65F, 1.55F);
+                }
+                return InteractionResult.SUCCESS;
+            }
             if (stack.is(EngineeringItems.PRESSURE_GAUGE.get())) {
                 if (!level.isClientSide() && level.getBlockEntity(pos) instanceof SteamTurbineBlockEntity be) {
                     player.sendOverlayMessage(Component.translatable(
@@ -208,8 +318,37 @@ public final class EngineeringBlocks {
     }
 
     public static final class OreCrusherBlock extends Block implements EntityBlock {
+        public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
+        private static final VoxelShape SHAPE = Block.box(0.5D, 0.0D, 0.5D, 15.5D, 16.0D, 15.5D);
+
         public OreCrusherBlock(Properties props) {
             super(props);
+            this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
+        }
+
+        @Override
+        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+            builder.add(FACING);
+        }
+
+        @Override
+        public BlockState getStateForPlacement(BlockPlaceContext ctx) {
+            return this.defaultBlockState().setValue(FACING, ctx.getHorizontalDirection().getOpposite());
+        }
+
+        @Override
+        protected BlockState rotate(BlockState state, Rotation rotation) {
+            return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+        }
+
+        @Override
+        protected BlockState mirror(BlockState state, Mirror mirror) {
+            return state.rotate(mirror.getRotation(state.getValue(FACING)));
+        }
+
+        @Override
+        protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+            return SHAPE;
         }
 
         @Override
@@ -233,6 +372,9 @@ public final class EngineeringBlocks {
         @Override
         protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hit) {
+            if (tryWrenchRotate(stack, state, level, pos, player)) {
+                return InteractionResult.SUCCESS;
+            }
             if (stack.is(EngineeringItems.PRESSURE_GAUGE.get())) {
                 if (!level.isClientSide() && level.getBlockEntity(pos) instanceof OreCrusherBlockEntity be) {
                     int pct = (be.progressTicks() * 100) / EngineeringBlockEntities.CRUSHER_PROCESS_TICKS;
@@ -254,6 +396,11 @@ public final class EngineeringBlocks {
     public static final class SteelTrussBlock extends Block {
         public SteelTrussBlock(Properties props) {
             super(props);
+        }
+
+        @Override
+        public boolean isLadder(BlockState state, LevelReader level, BlockPos pos, LivingEntity entity) {
+            return true;
         }
 
         @Override

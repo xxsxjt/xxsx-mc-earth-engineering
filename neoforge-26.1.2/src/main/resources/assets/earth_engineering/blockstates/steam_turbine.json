@@ -1,10 +1,34 @@
 {
   "variants": {
-    "running=false": {
+    "running=false,facing=north": {
       "model": "earth_engineering:block/steam_turbine"
     },
-    "running=true": {
+    "running=true,facing=north": {
       "model": "earth_engineering:block/steam_turbine_running"
+    },
+    "running=false,facing=east": {
+      "model": "earth_engineering:block/steam_turbine",
+      "y": 90
+    },
+    "running=true,facing=east": {
+      "model": "earth_engineering:block/steam_turbine_running",
+      "y": 90
+    },
+    "running=false,facing=south": {
+      "model": "earth_engineering:block/steam_turbine",
+      "y": 180
+    },
+    "running=true,facing=south": {
+      "model": "earth_engineering:block/steam_turbine_running",
+      "y": 180
+    },
+    "running=false,facing=west": {
+      "model": "earth_engineering:block/steam_turbine",
+      "y": 270
+    },
+    "running=true,facing=west": {
+      "model": "earth_engineering:block/steam_turbine_running",
+      "y": 270
     }
   }
 }

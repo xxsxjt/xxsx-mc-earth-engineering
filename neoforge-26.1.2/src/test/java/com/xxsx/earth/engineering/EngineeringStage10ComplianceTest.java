@@ -18,7 +18,7 @@ import javax.imageio.ImageIO;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Automated Gradle JUnit 5 compliance gate enforcing mc-dev-patterns.md §7.1–§7.3 for Earth: Engineering v0.4.1.
+ * Automated Gradle JUnit 5 compliance gate enforcing mc-dev-patterns.md §7.1–§7.3 for Earth: Engineering v0.5.0.
  */
 class EngineeringStage10ComplianceTest {
 
@@ -133,8 +133,8 @@ class EngineeringStage10ComplianceTest {
         assertNoDuplicateDisplayNames(zhCn, "zh_cn.json");
         assertNoDuplicateDisplayNames(enUs, "en_us.json");
 
-        assertEquals("0.4.1", EarthEngineering.VERSION);
-        assertTrue(Files.readString(RES.resolve("META-INF/neoforge.mods.toml")).contains("version = \"0.4.1\""));
+        assertEquals("0.5.0", EarthEngineering.VERSION);
+        assertTrue(Files.readString(RES.resolve("META-INF/neoforge.mods.toml")).contains("version = \"0.5.0\""));
     }
 
     private static void assertNoDuplicateDisplayNames(String langJson, String filename) {
@@ -146,6 +146,20 @@ class EngineeringStage10ComplianceTest {
             String val = m.group(2);
             String prev = seenValues.putIfAbsent(val, key);
             assertNull(prev, "[LANG-DUP-NAME] Duplicate display name [" + val + "] in " + filename + " for " + prev + " and " + key);
+        }
+    }
+
+    @Test
+    void allBlockModelsAreSculpted3D() throws Exception {
+        Path modelDir = RES.resolve("assets/earth_engineering/models/block");
+        try (var stream = Files.list(modelDir)) {
+            var files = stream.filter(p -> p.toString().endsWith(".json")).toList();
+            assertFalse(files.isEmpty());
+            for (Path f : files) {
+                String json = Files.readString(f);
+                assertFalse(json.contains("minecraft:block/cube_all"), "Flat cube_all forbidden: " + f.getFileName());
+                assertTrue(json.contains("\"elements\""), "Block model must define 3D elements: " + f.getFileName());
+            }
         }
     }
 }

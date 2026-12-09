@@ -101,10 +101,18 @@ public final class EngineeringItems {
                 AABB area = player.getBoundingBox().inflate(4.0);
                 int hit = 0;
                 for (LivingEntity target : sl.getEntitiesOfClass(LivingEntity.class, area, e -> e != player && e.isAlive())) {
-                    target.hurt(sl.damageSources().lightningBolt(), 5.0f);
-                    target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 80, 1));
+                    target.hurtServer(sl, sl.damageSources().lightningBolt(), 6.0f);
+                    target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 100, 1));
+                    for (int step = 1; step <= 6; step++) {
+                        double t = step / 6.0D;
+                        double ax = player.getX() + (target.getX() - player.getX()) * t;
+                        double ay = (player.getY() + 1.0D) + ((target.getY() + 1.0D) - (player.getY() + 1.0D)) * t;
+                        double az = player.getZ() + (target.getZ() - player.getZ()) * t;
+                        sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, ax, ay, az, 2, 0.08, 0.08, 0.08, 0.02);
+                    }
                     hit++;
                 }
+                player.getCooldowns().addCooldown(stack, 25);
                 sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, player.getX(), player.getY() + 1.0, player.getZ(), 24, 1.5, 0.6, 1.5, 0.08);
                 sl.playSound(null, player.blockPosition(), SoundEvents.TRIDENT_THUNDER.value(), SoundSource.PLAYERS, 0.5f, 1.4f);
                 if (!player.isCreative()) {

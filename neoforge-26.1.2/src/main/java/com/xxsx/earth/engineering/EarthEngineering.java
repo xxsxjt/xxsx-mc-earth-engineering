@@ -23,7 +23,7 @@ import org.slf4j.Logger;
 @Mod(EarthEngineering.MODID)
 public final class EarthEngineering {
     public static final String MODID = "earth_engineering";
-    public static final String VERSION = "0.4.1";
+    public static final String VERSION = "0.5.0";
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public static final DeferredRegister<MenuType<?>> MENUS =
