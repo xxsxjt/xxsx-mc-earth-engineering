@@ -71,5 +71,19 @@
   "lore.earth_engineering.eng_steam_boiler.name": "朗肯蒸汽锅炉",
   "lore.earth_engineering.eng_ore_crushing.name": "机械碎矿产线",
   "lore.earth_engineering.eng_steam_turbine.name": "电磁蒸汽涡轮发电",
-  "lore.earth_engineering.eng_capacitor_grid.name": "便携电容储能网络"
+  "lore.earth_engineering.eng_capacitor_grid.name": "便携电容储能网络",
+  "message.earth_engineering.gauge_telemetry": "压力表遥测 — 主仪表: %s | 副仪表: %s | 进度: %s/%s",
+  "message.earth_engineering.wrench_overclock": "扳手超频突进！机械运转周期大幅加速！",
+  "advancement.earth_engineering.root.title": "工业黎明",
+  "advancement.earth_engineering.root.desc": "制作工程师扳手，旋转并超频你的工业机械。",
+  "advancement.earth_engineering.steel_truss.title": "钢铁脚手架",
+  "advancement.earth_engineering.steel_truss.desc": "建造可攀爬的钢结构桁架搭建工厂骨架。",
+  "advancement.earth_engineering.steam_boiler.title": "高压蒸汽",
+  "advancement.earth_engineering.steam_boiler.desc": "建造一台蒸汽锅炉产生高压蒸汽。",
+  "advancement.earth_engineering.steam_turbine.title": "旋转铜芯",
+  "advancement.earth_engineering.steam_turbine.desc": "搭建蒸汽轮机输出持续电力。",
+  "advancement.earth_engineering.ore_crusher.title": "矿石粉碎倍增",
+  "advancement.earth_engineering.ore_crusher.desc": "建造电动碎矿机将原矿高效粉碎。",
+  "advancement.earth_engineering.arc_capacitor.title": "电弧放电",
+  "advancement.earth_engineering.arc_capacitor.desc": "制作蓄能电容，从汽轮机直充并释放可见电弧。"
 }

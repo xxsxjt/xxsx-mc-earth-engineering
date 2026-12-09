@@ -1,0 +1,29 @@
+{
+  "display": {
+    "icon": {
+      "id": "earth_engineering:engineer_wrench"
+    },
+    "title": {
+      "translate": "advancement.earth_engineering.root.title"
+    },
+    "description": {
+      "translate": "advancement.earth_engineering.root.desc"
+    },
+    "frame": "task",
+    "background": "minecraft:block/iron_block",
+    "show_toast": false,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "earth_engineering:engineer_wrench"
+          }
+        ]
+      }
+    }
+  }
+}

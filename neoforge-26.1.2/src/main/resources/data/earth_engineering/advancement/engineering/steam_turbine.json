@@ -1,0 +1,27 @@
+{
+  "display": {
+    "icon": {
+      "id": "earth_engineering:steam_turbine"
+    },
+    "title": {
+      "translate": "advancement.earth_engineering.steam_turbine.title"
+    },
+    "description": {
+      "translate": "advancement.earth_engineering.steam_turbine.desc"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "earth_engineering:steam_turbine"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "earth_engineering:engineering/steam_boiler"
+}

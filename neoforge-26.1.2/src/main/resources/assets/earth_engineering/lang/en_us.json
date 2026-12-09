@@ -71,5 +71,19 @@
   "lore.earth_engineering.eng_steam_boiler.name": "Rankine Steam Boilers",
   "lore.earth_engineering.eng_ore_crushing.name": "Mechanized Ore Crushing",
   "lore.earth_engineering.eng_steam_turbine.name": "Electromagnetic Steam Turbines",
-  "lore.earth_engineering.eng_capacitor_grid.name": "Portable Capacitor & Power Grid"
+  "lore.earth_engineering.eng_capacitor_grid.name": "Portable Capacitor & Power Grid",
+  "message.earth_engineering.gauge_telemetry": "Telemetry — Primary: %s | Secondary: %s | Progress: %s/%s",
+  "message.earth_engineering.wrench_overclock": "Wrench Overclock Burst! Machine cycle surged!",
+  "advancement.earth_engineering.root.title": "Industrial Dawn",
+  "advancement.earth_engineering.root.desc": "Craft an Engineer's Wrench to rotate and overclock machinery.",
+  "advancement.earth_engineering.steel_truss.title": "Skyline Scaffolding",
+  "advancement.earth_engineering.steel_truss.desc": "Build climbable Steel Trusses for your factory floor.",
+  "advancement.earth_engineering.steam_boiler.title": "Under Pressure",
+  "advancement.earth_engineering.steam_boiler.desc": "Construct a pressurized Steam Boiler.",
+  "advancement.earth_engineering.steam_turbine.title": "Spinning Copper",
+  "advancement.earth_engineering.steam_turbine.desc": "Generate live electrical wattage with a Steam Turbine.",
+  "advancement.earth_engineering.ore_crusher.title": "Double Yield",
+  "advancement.earth_engineering.ore_crusher.desc": "Build an electric Ore Crusher to pulverize raw ores.",
+  "advancement.earth_engineering.arc_capacitor.title": "Arc Discharge",
+  "advancement.earth_engineering.arc_capacitor.desc": "Craft a Capacitor Cell to store turbine power and fire electric arcs."
 }

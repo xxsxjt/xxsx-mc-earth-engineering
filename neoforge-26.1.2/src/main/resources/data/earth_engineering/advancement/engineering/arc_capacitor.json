@@ -1,0 +1,27 @@
+{
+  "display": {
+    "icon": {
+      "id": "earth_engineering:capacitor_cell"
+    },
+    "title": {
+      "translate": "advancement.earth_engineering.arc_capacitor.title"
+    },
+    "description": {
+      "translate": "advancement.earth_engineering.arc_capacitor.desc"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "earth_engineering:capacitor_cell"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "earth_engineering:engineering/steam_turbine"
+}

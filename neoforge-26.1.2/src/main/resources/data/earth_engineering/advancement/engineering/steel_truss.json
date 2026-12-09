@@ -1,0 +1,27 @@
+{
+  "display": {
+    "icon": {
+      "id": "earth_engineering:steel_truss"
+    },
+    "title": {
+      "translate": "advancement.earth_engineering.steel_truss.title"
+    },
+    "description": {
+      "translate": "advancement.earth_engineering.steel_truss.desc"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "earth_engineering:steel_truss"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "earth_engineering:engineering/root"
+}

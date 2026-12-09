@@ -26,7 +26,15 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
@@ -161,6 +169,36 @@ public final class EngineeringBlockEntities {
             return kind;
         }
 
+        public int statusCode() { return dataStatus; }
+        public int primaryGauge() { return dataPrimaryGauge; }
+        public int secondaryGauge() { return dataSecondaryGauge; }
+        public int progress() { return dataProgress; }
+        public int maxProgress() { return Math.max(1, dataMaxProgress); }
+
+        public void applyOverclockBurst() {
+            this.dataProgress = Math.min(Math.max(1, dataMaxProgress) - 1, this.dataProgress + 35);
+            syncToClient();
+        }
+
+        public void syncToClient() {
+            setChanged();
+            if (level instanceof ServerLevel sl) {
+                BlockState st = getBlockState();
+                sl.sendBlockUpdated(worldPosition, st, st, Block.UPDATE_ALL);
+            }
+        }
+
+        @Override
+        public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+            return saveWithoutMetadata(registries);
+        }
+
+        @Override
+        @Nullable
+        public Packet<ClientGamePacketListener> getUpdatePacket() {
+            return ClientboundBlockEntityDataPacket.create(this);
+        }
+
         public ContainerData containerData() {
             return containerData;
         }
@@ -229,7 +267,7 @@ public final class EngineeringBlockEntities {
             if (stack.getCount() > getMaxStackSize()) {
                 stack.setCount(getMaxStackSize());
             }
-            setChanged();
+            syncToClient();
         }
 
         @Override

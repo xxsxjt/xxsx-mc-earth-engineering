@@ -1,6 +1,8 @@
 package com.xxsx.earth.engineering.client;
 
 import com.xxsx.earth.engineering.EarthEngineering;
+import com.xxsx.earth.engineering.EngineeringBlockEntities;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.neoforged.bus.api.IEventBus;
@@ -17,7 +19,14 @@ public final class EarthEngineeringClient {
 
     public static void register(IEventBus modBus) {
         modBus.addListener(EarthEngineeringClient::registerMenuScreens);
+        modBus.addListener(EarthEngineeringClient::registerBlockEntityRenderers);
         NeoForge.EVENT_BUS.addListener(EarthEngineeringClient::onTooltip);
+    }
+
+    private static void registerBlockEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(EngineeringBlockEntities.STEAM_BOILER_BE.get(), EngineeringBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(EngineeringBlockEntities.STEAM_TURBINE_BE.get(), EngineeringBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(EngineeringBlockEntities.ORE_CRUSHER_BE.get(), EngineeringBlockEntityRenderer::new);
     }
 
     private static void registerMenuScreens(RegisterMenuScreensEvent event) {

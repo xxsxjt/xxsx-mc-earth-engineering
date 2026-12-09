@@ -1,0 +1,27 @@
+{
+  "display": {
+    "icon": {
+      "id": "earth_engineering:steam_boiler"
+    },
+    "title": {
+      "translate": "advancement.earth_engineering.steam_boiler.title"
+    },
+    "description": {
+      "translate": "advancement.earth_engineering.steam_boiler.desc"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "earth_engineering:steam_boiler"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "earth_engineering:engineering/root"
+}
