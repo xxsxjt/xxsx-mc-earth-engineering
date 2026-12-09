@@ -1,12 +1,35 @@
 {
-  "id": "earth_engineering:eng_capacitor_grid",
   "discipline": "earth_engineering:eng",
-  "title": "Portable Capacitor & Power Grid",
-  "prerequisites": [
-    "earth_engineering:eng_steam_turbine",
-    "earth_engineering:eng_ore_crushing"
-  ],
   "tier": 3,
-  "x": 360,
-  "y": 0
+  "gate": "soft",
+  "requires": [
+    {
+      "all": "earth_engineering:eng_steam_turbine"
+    },
+    {
+      "all": "earth_engineering:eng_ore_crushing"
+    }
+  ],
+  "item_requires": [],
+  "unlocks": [
+    {
+      "ability": "earth_engineering:eng_capacitor_grid"
+    }
+  ],
+  "literature": [
+    "notes"
+  ],
+  "teachers": [],
+  "research": {
+    "items": [
+      {
+        "ingredient": "earth_engineering:capacitor_cell",
+        "count": 1
+      }
+    ],
+    "ticks": 1200
+  },
+  "fail_codes": [],
+  "name_key": "lore.earth_engineering.eng_capacitor_grid.name",
+  "desc_key": "lore.earth_engineering.eng_capacitor_grid"
 }

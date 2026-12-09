@@ -1,11 +1,32 @@
 {
-  "id": "earth_engineering:eng_steam_turbine",
   "discipline": "earth_engineering:eng",
-  "title": "Electromagnetic Steam Turbines",
-  "prerequisites": [
-    "earth_engineering:eng_steam_boiler"
-  ],
   "tier": 2,
-  "x": 240,
-  "y": 90
+  "gate": "soft",
+  "requires": [
+    {
+      "all": "earth_engineering:eng_steam_boiler"
+    }
+  ],
+  "item_requires": [],
+  "unlocks": [
+    {
+      "ability": "earth_engineering:eng_steam_turbine"
+    }
+  ],
+  "literature": [
+    "notes"
+  ],
+  "teachers": [],
+  "research": {
+    "items": [
+      {
+        "ingredient": "earth_engineering:pressure_gauge",
+        "count": 1
+      }
+    ],
+    "ticks": 800
+  },
+  "fail_codes": [],
+  "name_key": "lore.earth_engineering.eng_steam_turbine.name",
+  "desc_key": "lore.earth_engineering.eng_steam_turbine"
 }

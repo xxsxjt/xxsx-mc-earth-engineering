@@ -1,9 +1,23 @@
 {
-  "id": "earth_engineering:eng_root",
   "discipline": "earth_engineering:eng",
-  "title": "Foundations of Engineering",
-  "prerequisites": [],
   "tier": 0,
-  "x": 0,
-  "y": 0
+  "gate": "soft",
+  "requires": [],
+  "item_requires": [],
+  "unlocks": [
+    {
+      "ability": "earth_engineering:eng_root"
+    }
+  ],
+  "literature": [
+    "commonsense"
+  ],
+  "teachers": [],
+  "research": {
+    "items": [],
+    "ticks": 0
+  },
+  "fail_codes": [],
+  "name_key": "lore.earth_engineering.eng_root.name",
+  "desc_key": "lore.earth_engineering.eng_root"
 }

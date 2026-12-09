@@ -64,5 +64,12 @@
   "message.earth_engineering.capacitor_discharge": "Discharged electromagnetic pulse hitting %s nearby targets!",
   "message.earth_engineering.boiler_live_status": "Steam Boiler: %s mB water · %s bar · Heat %sC",
   "message.earth_engineering.turbine_running": "Steam Turbine: %s RPM | Stored: %s W",
-  "message.earth_engineering.crusher_status": "Ore Crusher progress: %s%% (right-click to open GUI)"
+  "message.earth_engineering.crusher_status": "Ore Crusher progress: %s%% (right-click to open GUI)",
+  "earth_lore.discipline.mec": "Industrial & Steam Engineering",
+  "lore.earth_engineering.eng_root.name": "Foundations of Industrial Engineering",
+  "lore.earth_engineering.eng_structural_truss.name": "Load-Bearing Wrought Iron Trusses",
+  "lore.earth_engineering.eng_steam_boiler.name": "Rankine Steam Boilers",
+  "lore.earth_engineering.eng_ore_crushing.name": "Mechanized Ore Crushing",
+  "lore.earth_engineering.eng_steam_turbine.name": "Electromagnetic Steam Turbines",
+  "lore.earth_engineering.eng_capacitor_grid.name": "Portable Capacitor & Power Grid"
 }

@@ -64,5 +64,12 @@
   "message.earth_engineering.capacitor_discharge": "释放高压电弧脉冲，击中周围 %s 个目标！",
   "message.earth_engineering.boiler_live_status": "蒸汽锅炉：水量 %s mB · 气压 %s bar · 热源 %s°C",
   "message.earth_engineering.turbine_running": "蒸汽涡轮状态：%s RPM | 储电：%s W",
-  "message.earth_engineering.crusher_status": "碎矿机实时进度：%s%%（右键打开界面管理动力与物料）"
+  "message.earth_engineering.crusher_status": "碎矿机实时进度：%s%%（右键打开界面管理动力与物料）",
+  "earth_lore.discipline.mec": "蒸汽与机械工程学",
+  "lore.earth_engineering.eng_root.name": "工业工程基础",
+  "lore.earth_engineering.eng_structural_truss.name": "承重锻铁桁架结构",
+  "lore.earth_engineering.eng_steam_boiler.name": "朗肯蒸汽锅炉",
+  "lore.earth_engineering.eng_ore_crushing.name": "机械碎矿产线",
+  "lore.earth_engineering.eng_steam_turbine.name": "电磁蒸汽涡轮发电",
+  "lore.earth_engineering.eng_capacitor_grid.name": "便携电容储能网络"
 }

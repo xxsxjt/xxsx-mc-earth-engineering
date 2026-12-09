@@ -18,7 +18,7 @@ import javax.imageio.ImageIO;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Automated Gradle JUnit 5 compliance gate enforcing mc-dev-patterns.md §7.1–§7.3 for Earth: Engineering v0.4.0.
+ * Automated Gradle JUnit 5 compliance gate enforcing mc-dev-patterns.md §7.1–§7.3 for Earth: Engineering v0.4.1.
  */
 class EngineeringStage10ComplianceTest {
 
@@ -133,8 +133,8 @@ class EngineeringStage10ComplianceTest {
         assertNoDuplicateDisplayNames(zhCn, "zh_cn.json");
         assertNoDuplicateDisplayNames(enUs, "en_us.json");
 
-        assertEquals("0.4.0", EarthEngineering.VERSION);
-        assertTrue(Files.readString(RES.resolve("META-INF/neoforge.mods.toml")).contains("version = \"0.4.0\""));
+        assertEquals("0.4.1", EarthEngineering.VERSION);
+        assertTrue(Files.readString(RES.resolve("META-INF/neoforge.mods.toml")).contains("version = \"0.4.1\""));
     }
 
     private static void assertNoDuplicateDisplayNames(String langJson, String filename) {

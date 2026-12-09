@@ -1,7 +1,8 @@
 {
-  "id": "earth_engineering:eng",
-  "code": "ENG",
-  "name": "Industrial Engineering",
+  "code": "MEC",
+  "order": 18,
   "color": "#F59E0B",
-  "description": "Steam thermodynamics, electromechanical dynamos, ore crushing, and structural mechanics"
+  "icon": "earth_engineering:steam_boiler",
+  "home_mod": "earth_engineering",
+  "has_root": true
 }

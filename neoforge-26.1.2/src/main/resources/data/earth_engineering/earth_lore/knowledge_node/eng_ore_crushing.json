@@ -1,11 +1,32 @@
 {
-  "id": "earth_engineering:eng_ore_crushing",
   "discipline": "earth_engineering:eng",
-  "title": "Mechanized Ore Crushing",
-  "prerequisites": [
-    "earth_engineering:eng_structural_truss"
-  ],
   "tier": 2,
-  "x": 240,
-  "y": 0
+  "gate": "soft",
+  "requires": [
+    {
+      "all": "earth_engineering:eng_structural_truss"
+    }
+  ],
+  "item_requires": [],
+  "unlocks": [
+    {
+      "ability": "earth_engineering:eng_ore_crushing"
+    }
+  ],
+  "literature": [
+    "notes"
+  ],
+  "teachers": [],
+  "research": {
+    "items": [
+      {
+        "ingredient": "earth_engineering:steel_truss",
+        "count": 1
+      }
+    ],
+    "ticks": 800
+  },
+  "fail_codes": [],
+  "name_key": "lore.earth_engineering.eng_ore_crushing.name",
+  "desc_key": "lore.earth_engineering.eng_ore_crushing"
 }

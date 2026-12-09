@@ -1,11 +1,32 @@
 {
-  "id": "earth_engineering:eng_structural_truss",
   "discipline": "earth_engineering:eng",
-  "title": "Load-Bearing Steel Trusses",
-  "prerequisites": [
-    "earth_engineering:eng_root"
-  ],
   "tier": 1,
-  "x": 120,
-  "y": 0
+  "gate": "soft",
+  "requires": [
+    {
+      "all": "earth_engineering:eng_root"
+    }
+  ],
+  "item_requires": [],
+  "unlocks": [
+    {
+      "ability": "earth_engineering:eng_structural_truss"
+    }
+  ],
+  "literature": [
+    "notes"
+  ],
+  "teachers": [],
+  "research": {
+    "items": [
+      {
+        "ingredient": "minecraft:iron_ingot",
+        "count": 4
+      }
+    ],
+    "ticks": 400
+  },
+  "fail_codes": [],
+  "name_key": "lore.earth_engineering.eng_structural_truss.name",
+  "desc_key": "lore.earth_engineering.eng_structural_truss"
 }
