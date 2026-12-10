@@ -12,10 +12,10 @@
   "item.earth_engineering.crushed_gold_dust": "Crushed Gold Dust",
   "item.earth_engineering.capacitor_cell": "Portable Capacitor Cell",
   "tooltip.earth_engineering.discipline": "Earth Series · Industrial Engineering & Steam Power",
-  "tooltip.earth_engineering.steam_boiler": "Right-click to open Boiler GUI: place >=100C heat below and feed water/ice/snow.",
-  "tooltip.earth_engineering.steam_turbine": "Right-click to open Turbine GUI: draws steam from adjacent boilers to generate Watts and charge Capacitor Cells.",
-  "tooltip.earth_engineering.ore_crusher": "Right-click to open Crusher GUI: turbine/capacitor power yields 3x crushed dust; wrench yields 2x.",
-  "tooltip.earth_engineering.steel_truss": "Load-bearing wrought iron truss; inspect linked span safety factor with Wrench or Pressure Gauge.",
+  "tooltip.earth_engineering.steam_boiler": "Needs >=100C heat & water to build pressure. Supports Wrench rotate/overclock, Gauge telemetry & Redstone Comparator.",
+  "tooltip.earth_engineering.steam_turbine": "Place adjacent to pressurized boiler to spin rotor & charge Arc Capacitors. Supports Wrench Overclock & Comparator.",
+  "tooltip.earth_engineering.ore_crusher": "3x ore dust yield when powered. Supports Wrench rotate/overclock, Gauge telemetry & Redstone Comparator.",
+  "tooltip.earth_engineering.steel_truss": "Climbable open-lattice structural steel truss; inspect load safety factor with Wrench or Pressure Gauge.",
   "screen.earth_engineering.status.idle": "Idle: insert input",
   "screen.earth_engineering.status.running": "Processing %s%%",
   "screen.earth_engineering.status.pressurized": "Pressurized %s bar",
@@ -85,5 +85,7 @@
   "advancement.earth_engineering.ore_crusher.title": "Double Yield",
   "advancement.earth_engineering.ore_crusher.desc": "Build an electric Ore Crusher to pulverize raw ores.",
   "advancement.earth_engineering.arc_capacitor.title": "Arc Discharge",
-  "advancement.earth_engineering.arc_capacitor.desc": "Craft a Capacitor Cell to store turbine power and fire electric arcs."
+  "advancement.earth_engineering.arc_capacitor.desc": "Craft a Capacitor Cell to store turbine power and fire electric arcs.",
+  "tooltip.earth_engineering.engineer_wrench": "Right-Click to rotate Engineering machines 90 deg; Sneak+Right-Click for Overclock Burst.",
+  "tooltip.earth_engineering.pressure_gauge": "Right-Click any Engineering machine for live pressure, RPM & output telemetry."
 }

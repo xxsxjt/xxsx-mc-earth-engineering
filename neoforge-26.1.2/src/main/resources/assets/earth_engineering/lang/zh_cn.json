@@ -12,10 +12,10 @@
   "item.earth_engineering.crushed_gold_dust": "粉碎金矿粉",
   "item.earth_engineering.capacitor_cell": "便携储能电容",
   "tooltip.earth_engineering.discipline": "地球系列 · 工业热机与结构工程学科",
-  "tooltip.earth_engineering.steam_boiler": "右键打开锅炉界面：下方需 >=100°C 热源，投入水桶/冰/雪块自动补水升压。",
-  "tooltip.earth_engineering.steam_turbine": "右键打开涡轮界面：紧邻加压锅炉自动发电，可为便携储能电容充电并向邻接机器供电。",
-  "tooltip.earth_engineering.ore_crusher": "右键打开破碎机界面：接涡轮/储能电容实现 3× 矿粉提产，或放扳手 2× 手摇驱动。",
-  "tooltip.earth_engineering.steel_truss": "承重工业桁架结构，可用工程师扳手或压力表检测互联跨度安全系数。",
+  "tooltip.earth_engineering.steam_boiler": "需底部 >=100°C 热源并补水升压；支持扳手旋转/超频、压力表遥测与红石比较器压力信号。",
+  "tooltip.earth_engineering.steam_turbine": "紧邻加压锅炉高速旋转发电，右键可直充电弧电容；支持扳手超频与红石比较器转速信号。",
+  "tooltip.earth_engineering.ore_crusher": "接涡轮/电容实现 3× 矿粉提产；支持扳手旋转/超频、压力表遥测与红石比较器进度信号。",
+  "tooltip.earth_engineering.steel_truss": "真镂空可垂直攀爬承重钢桁架，可用压力表或扳手检测跨度安全系数。",
   "screen.earth_engineering.status.idle": "待机：请投入物料",
   "screen.earth_engineering.status.running": "运转处理中 %s%%",
   "screen.earth_engineering.status.pressurized": "高压供汽 %s bar",
@@ -85,5 +85,7 @@
   "advancement.earth_engineering.ore_crusher.title": "矿石粉碎倍增",
   "advancement.earth_engineering.ore_crusher.desc": "建造电动碎矿机将原矿高效粉碎。",
   "advancement.earth_engineering.arc_capacitor.title": "电弧放电",
-  "advancement.earth_engineering.arc_capacitor.desc": "制作蓄能电容，从汽轮机直充并释放可见电弧。"
+  "advancement.earth_engineering.arc_capacitor.desc": "制作蓄能电容，从汽轮机直充并释放可见电弧。",
+  "tooltip.earth_engineering.engineer_wrench": "右键顺时针 90° 旋转工程机械；潜行右键机台触发【超频爆发】瞬间加速运转。",
+  "tooltip.earth_engineering.pressure_gauge": "右键任意工程机械实时读取压力、转速与产出遥测数据。"
 }

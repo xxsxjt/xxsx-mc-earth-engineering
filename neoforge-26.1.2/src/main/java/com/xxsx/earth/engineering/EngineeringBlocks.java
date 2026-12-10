@@ -1,5 +1,6 @@
 package com.xxsx.earth.engineering;
 
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import com.xxsx.earth.core.api.v1.EarthCoreApi;
 import com.xxsx.earth.engineering.EngineeringBlockEntities.AbstractEngineeringMachineBE;
 import com.xxsx.earth.engineering.EngineeringBlockEntities.OreCrusherBlockEntity;
@@ -217,6 +218,23 @@ public final class EngineeringBlocks {
             dropMachineContents(level, pos, this);
             super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
         }
+        @Override
+        protected boolean hasAnalogOutputSignal(BlockState state) {
+            return true;
+        }
+
+        @Override
+        protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
+            BlockEntity be = level.getBlockEntity(pos);
+            if (be instanceof EngineeringBlockEntities.AbstractEngineeringMachineBE mach) {
+                int stat = mach.containerData().get(0);
+                int maxStat = Math.max(1, mach.containerData().get(1));
+                int progressSig = (int) Math.round((Math.min(stat, maxStat) / (double) maxStat) * 15.0D);
+                return Math.max(progressSig, AbstractContainerMenu.getRedstoneSignalFromBlockEntity(be));
+            }
+            return 0;
+        }
+
     }
 
     public static final class SteamTurbineBlock extends Block implements EntityBlock {
@@ -315,6 +333,23 @@ public final class EngineeringBlocks {
             dropMachineContents(level, pos, this);
             super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
         }
+        @Override
+        protected boolean hasAnalogOutputSignal(BlockState state) {
+            return true;
+        }
+
+        @Override
+        protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
+            BlockEntity be = level.getBlockEntity(pos);
+            if (be instanceof EngineeringBlockEntities.AbstractEngineeringMachineBE mach) {
+                int stat = mach.containerData().get(0);
+                int maxStat = Math.max(1, mach.containerData().get(1));
+                int progressSig = (int) Math.round((Math.min(stat, maxStat) / (double) maxStat) * 15.0D);
+                return Math.max(progressSig, AbstractContainerMenu.getRedstoneSignalFromBlockEntity(be));
+            }
+            return 0;
+        }
+
     }
 
     public static final class OreCrusherBlock extends Block implements EntityBlock {
@@ -391,6 +426,23 @@ public final class EngineeringBlocks {
             dropMachineContents(level, pos, this);
             super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
         }
+        @Override
+        protected boolean hasAnalogOutputSignal(BlockState state) {
+            return true;
+        }
+
+        @Override
+        protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
+            BlockEntity be = level.getBlockEntity(pos);
+            if (be instanceof EngineeringBlockEntities.AbstractEngineeringMachineBE mach) {
+                int stat = mach.containerData().get(0);
+                int maxStat = Math.max(1, mach.containerData().get(1));
+                int progressSig = (int) Math.round((Math.min(stat, maxStat) / (double) maxStat) * 15.0D);
+                return Math.max(progressSig, AbstractContainerMenu.getRedstoneSignalFromBlockEntity(be));
+            }
+            return 0;
+        }
+
     }
 
     public static final class SteelTrussBlock extends Block {

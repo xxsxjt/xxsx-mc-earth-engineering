@@ -1,6 +1,7 @@
 package com.xxsx.earth.engineering.client;
 
 import com.xxsx.earth.engineering.EarthEngineering;
+import com.xxsx.earth.engineering.EngineeringItems;
 import com.xxsx.earth.engineering.EngineeringBlockEntities;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.minecraft.ChatFormatting;
@@ -46,6 +47,10 @@ public final class EarthEngineeringClient {
             event.getToolTip().add(Component.translatable("tooltip.earth_engineering.ore_crusher").withStyle(ChatFormatting.GRAY));
         } else if (key.equals("block.earth_engineering.steel_truss")) {
             event.getToolTip().add(Component.translatable("tooltip.earth_engineering.steel_truss").withStyle(ChatFormatting.GRAY));
+        } else if (event.getItemStack().is(EngineeringItems.ENGINEER_WRENCH.get())) {
+            event.getToolTip().add(Component.translatable("tooltip.earth_engineering.engineer_wrench").withStyle(ChatFormatting.YELLOW));
+        } else if (event.getItemStack().is(EngineeringItems.PRESSURE_GAUGE.get())) {
+            event.getToolTip().add(Component.translatable("tooltip.earth_engineering.pressure_gauge").withStyle(ChatFormatting.AQUA));
         }
     }
 }
