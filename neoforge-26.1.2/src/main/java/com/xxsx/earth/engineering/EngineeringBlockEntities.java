@@ -349,7 +349,7 @@ public final class EngineeringBlockEntities {
 
         @Override
         public boolean applyWrenchOverclock() {
-            if (waterMb <= 0) return false;
+            if (waterMb < 50 || (steamBar < 0.5 && dataAuxFlag <= 0)) return false;
             steamBar = Math.min(20.0, steamBar + 2.5);
             waterMb = Math.max(0, waterMb - 50);
             syncToClient();
@@ -484,8 +484,9 @@ public final class EngineeringBlockEntities {
 
         @Override
         public boolean applyWrenchOverclock() {
-            storedWatts = Math.min(MAX_TURBINE_WATTS, storedWatts + 600.0);
-            rpm = Math.max(rpm, 1800.0);
+            if (rpm <= 50.0) return false;
+            storedWatts = Math.min(MAX_TURBINE_WATTS, storedWatts + 450.0);
+            rpm = Math.min(3600.0, rpm + 350.0);
             syncToClient();
             return true;
         }
@@ -629,7 +630,7 @@ public final class EngineeringBlockEntities {
     public static final class OreCrusherBlockEntity extends AbstractEngineeringMachineBE {
         @Override
         public boolean applyWrenchOverclock() {
-            if (items.get(SLOT_PRIMARY).isEmpty()) return false;
+            if (items.get(SLOT_PRIMARY).isEmpty() || progressTicks <= 0) return false;
             int maxP = Math.max(20, dataMaxProgress);
             progressTicks = Math.min(maxP - 1, progressTicks + Math.max(15, maxP * 2 / 5));
             dataProgress = progressTicks;

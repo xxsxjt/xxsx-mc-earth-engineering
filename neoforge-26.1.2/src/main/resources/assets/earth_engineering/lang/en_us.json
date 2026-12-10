@@ -87,5 +87,6 @@
   "advancement.earth_engineering.arc_capacitor.title": "Arc Discharge",
   "advancement.earth_engineering.arc_capacitor.desc": "Craft a Capacitor Cell to store turbine power and fire electric arcs.",
   "tooltip.earth_engineering.engineer_wrench": "Right-Click to rotate Engineering machines 90 deg; Sneak+Right-Click for Overclock Burst.",
-  "tooltip.earth_engineering.pressure_gauge": "Right-Click any Engineering machine for live pressure, RPM & output telemetry."
+  "tooltip.earth_engineering.pressure_gauge": "Right-Click any Engineering machine for live pressure, RPM & output telemetry.",
+  "message.earth_engineering.wrench_need_active": "Machine is idle or unheated. Supply heat/steam/power before tuning with the Wrench."
 }

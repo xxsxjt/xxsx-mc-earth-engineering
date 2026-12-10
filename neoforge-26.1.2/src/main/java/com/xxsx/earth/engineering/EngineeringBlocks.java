@@ -102,13 +102,19 @@ public final class EngineeringBlocks {
         }
         if (!level.isClientSide()) {
             if (player.isShiftKeyDown() && level.getBlockEntity(pos) instanceof AbstractEngineeringMachineBE be) {
-                if (!player.getCooldowns().isOnCooldown(stack) && be.applyWrenchOverclock()) {
+                if (player.getCooldowns().isOnCooldown(stack)) {
+                    return true;
+                }
+                if (be.applyWrenchOverclock()) {
                     player.getCooldowns().addCooldown(stack, 200);
                     level.playSound(null, pos, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.65F, 1.35F);
                     if (level instanceof ServerLevel sl) {
                         sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, pos.getX() + 0.5, pos.getY() + 0.95, pos.getZ() + 0.5, 14, 0.3, 0.25, 0.3, 0.06);
                     }
                     player.sendOverlayMessage(Component.translatable("message.earth_engineering.wrench_overclock"));
+                } else {
+                    level.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.5F, 0.75F);
+                    player.sendOverlayMessage(Component.translatable("message.earth_engineering.wrench_need_active"));
                 }
                 return true;
             }

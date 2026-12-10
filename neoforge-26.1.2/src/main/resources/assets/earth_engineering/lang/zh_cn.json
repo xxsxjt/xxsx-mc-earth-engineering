@@ -87,5 +87,6 @@
   "advancement.earth_engineering.arc_capacitor.title": "电弧放电",
   "advancement.earth_engineering.arc_capacitor.desc": "制作蓄能电容，从汽轮机直充并释放可见电弧。",
   "tooltip.earth_engineering.engineer_wrench": "右键顺时针 90° 旋转工程机械；潜行右键机台触发【超频爆发】瞬间加速运转。",
-  "tooltip.earth_engineering.pressure_gauge": "右键任意工程机械实时读取压力、转速与产出遥测数据。"
+  "tooltip.earth_engineering.pressure_gauge": "右键任意工程机械实时读取压力、转速与产出遥测数据。",
+  "message.earth_engineering.wrench_need_active": "设备未运行或未加热，请先接入热源、蒸汽或电力后再用扳手调校超频。"
 }
