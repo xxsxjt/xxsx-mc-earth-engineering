@@ -2,6 +2,9 @@ package com.xxsx.earth.engineering;
 
 import net.minecraft.world.WorldlyContainer;
 import com.xxsx.earth.core.api.v1.EarthCoreApi;
+import com.xxsx.earth.core.energy.EnergyRegistry;
+import com.xxsx.earth.core.energy.EnergyStorage;
+import com.xxsx.earth.core.energy.EnergyTransferResult;
 import com.xxsx.earth.engineering.EngineeringRecipeCatalog.EngineeringRecipe;
 import com.xxsx.earth.engineering.EngineeringRecipeCatalog.MachineKind;
 import java.util.Optional;
@@ -17,6 +20,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
+import net.minecraft.world.Containers;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
@@ -134,6 +138,24 @@ public final class EngineeringBlockEntities {
         public boolean canTakeItemThroughFace(int index, ItemStack stack, Direction direction) {
             return direction == Direction.DOWN && index >= SLOT_OUT_0;
         }
+        @Override
+        public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+            if (level != null && !level.isClientSide()) {
+                Containers.dropContents(level, pos, this);
+                level.updateNeighbourForOutputSignal(pos, state.getBlock());
+            }
+            super.preRemoveSideEffects(pos, state);
+        }
+
+        public int primaryGaugeValue() { return dataPrimaryGauge; }
+        public int secondaryGaugeValue() { return dataSecondaryGauge; }
+        public int progressValue() { return dataProgress; }
+        public int maxProgressValue() { return Math.max(1, dataMaxProgress); }
+
+        public boolean applyWrenchOverclock() {
+            return false;
+        }
+
         protected final MachineKind kind;
         protected final NonNullList<ItemStack> items = NonNullList.withSize(SLOT_COUNT, ItemStack.EMPTY);
 
@@ -325,6 +347,15 @@ public final class EngineeringBlockEntities {
             return true;
         }
 
+        @Override
+        public boolean applyWrenchOverclock() {
+            if (waterMb <= 0) return false;
+            steamBar = Math.min(20.0, steamBar + 2.5);
+            waterMb = Math.max(0, waterMb - 50);
+            syncToClient();
+            return true;
+        }
+
         public double drawSteam(double requestedBar) {
             double drawn = Math.min(requestedBar, Math.max(0.0, steamBar - 0.5));
             if (drawn > 0.0) {
@@ -421,7 +452,44 @@ public final class EngineeringBlockEntities {
         }
     }
 
-    public static final class SteamTurbineBlockEntity extends AbstractEngineeringMachineBE {
+    public static final class SteamTurbineBlockEntity extends AbstractEngineeringMachineBE implements EnergyStorage {
+        @Override
+        public String energyTypeId() { return EnergyRegistry.ELECTRICAL_CHARGE_ID; }
+
+        @Override
+        public long stored() { return (long) Math.floor(storedWatts); }
+
+        @Override
+        public long capacity() { return (long) MAX_TURBINE_WATTS; }
+
+        @Override
+        public boolean canInsert() { return false; }
+
+        @Override
+        public boolean canExtract() { return true; }
+
+        @Override
+        public long insert(long maxAmount, boolean simulate) { return 0L; }
+
+        @Override
+        public long extract(long maxAmount, boolean simulate) {
+            long avail = (long) Math.floor(storedWatts);
+            long taken = Math.max(0L, Math.min(maxAmount, avail));
+            if (!simulate && taken > 0L) {
+                storedWatts = Math.max(0.0, storedWatts - taken);
+                setChanged();
+            }
+            return taken;
+        }
+
+        @Override
+        public boolean applyWrenchOverclock() {
+            storedWatts = Math.min(MAX_TURBINE_WATTS, storedWatts + 600.0);
+            rpm = Math.max(rpm, 1800.0);
+            syncToClient();
+            return true;
+        }
+
         private double rpm;
         private double storedWatts;
         private int chargeTicks;
@@ -509,6 +577,23 @@ public final class EngineeringBlockEntities {
                 be.dataMaxProgress = 60;
             }
 
+            // 2b. Push generated electrical charge into adjacent Earth Core EnergyStorage grid every 5 ticks
+            if (be.storedWatts >= 10.0 && level.getGameTime() % 5 == 0) {
+                long budget = Math.min(240L, (long) Math.floor(be.storedWatts));
+                for (Direction d : Direction.values()) {
+                    if (budget <= 0L) break;
+                    BlockEntity adj = level.getBlockEntity(pos.relative(d));
+                    if (adj instanceof EnergyStorage target && target != be && target.canInsert()
+                            && EnergyRegistry.ELECTRICAL_CHARGE_ID.equals(target.energyTypeId())) {
+                        EnergyTransferResult tr = EarthCoreApi.energyTransfer().transferDirect(be, target, budget, false);
+                        if (tr.allowed() && tr.targetInserted() > 0L) {
+                            budget -= tr.targetInserted();
+                            dirty = true;
+                        }
+                    }
+                }
+            }
+
             // 3. Sync GUI telemetry
             be.dataPrimaryGauge = (int) Math.round(be.storedWatts);
             be.dataSecondaryGauge = (int) Math.round(be.rpm);
@@ -542,6 +627,16 @@ public final class EngineeringBlockEntities {
     }
 
     public static final class OreCrusherBlockEntity extends AbstractEngineeringMachineBE {
+        @Override
+        public boolean applyWrenchOverclock() {
+            if (items.get(SLOT_PRIMARY).isEmpty()) return false;
+            int maxP = Math.max(20, dataMaxProgress);
+            progressTicks = Math.min(maxP - 1, progressTicks + Math.max(15, maxP * 2 / 5));
+            dataProgress = progressTicks;
+            syncToClient();
+            return true;
+        }
+
         private int progressTicks;
 
         public OreCrusherBlockEntity(BlockPos pos, BlockState state) {

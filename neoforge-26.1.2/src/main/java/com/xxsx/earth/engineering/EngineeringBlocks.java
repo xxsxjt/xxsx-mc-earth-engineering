@@ -101,6 +101,17 @@ public final class EngineeringBlocks {
             return false;
         }
         if (!level.isClientSide()) {
+            if (player.isShiftKeyDown() && level.getBlockEntity(pos) instanceof AbstractEngineeringMachineBE be) {
+                if (!player.getCooldowns().isOnCooldown(stack) && be.applyWrenchOverclock()) {
+                    player.getCooldowns().addCooldown(stack, 200);
+                    level.playSound(null, pos, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.65F, 1.35F);
+                    if (level instanceof ServerLevel sl) {
+                        sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, pos.getX() + 0.5, pos.getY() + 0.95, pos.getZ() + 0.5, 14, 0.3, 0.25, 0.3, 0.06);
+                    }
+                    player.sendOverlayMessage(Component.translatable("message.earth_engineering.wrench_overclock"));
+                }
+                return true;
+            }
             Direction next = state.getValue(BlockStateProperties.HORIZONTAL_FACING).getClockWise();
             level.setBlock(pos, state.setValue(BlockStateProperties.HORIZONTAL_FACING, next), Block.UPDATE_ALL);
             level.playSound(null, pos, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.65F, 1.45F);
@@ -121,10 +132,7 @@ public final class EngineeringBlocks {
     }
 
     private static void dropMachineContents(Level level, BlockPos pos, Block block) {
-        if (level.getBlockEntity(pos) instanceof AbstractEngineeringMachineBE be) {
-            Containers.dropContents(level, pos, (Container) be);
-            level.updateNeighbourForOutputSignal(pos, block);
-        }
+        level.updateNeighbourForOutputSignal(pos, block);
     }
 
     public static final class SteamBoilerBlock extends Block implements EntityBlock {
@@ -201,6 +209,12 @@ public final class EngineeringBlocks {
                 return InteractionResult.SUCCESS;
             }
             if (stack.is(EngineeringItems.PRESSURE_GAUGE.get())) {
+                if (player.isShiftKeyDown() && !level.isClientSide() && level.getBlockEntity(pos) instanceof AbstractEngineeringMachineBE mbe) {
+                    player.sendOverlayMessage(Component.translatable("message.earth_engineering.gauge_telemetry",
+                            mbe.primaryGaugeValue(), mbe.secondaryGaugeValue(), mbe.progressValue(), mbe.maxProgressValue()));
+                    level.playSound(null, pos, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.5F, 1.5F);
+                    return InteractionResult.SUCCESS;
+                }
                 if (!level.isClientSide() && level.getBlockEntity(pos) instanceof SteamBoilerBlockEntity be) {
                     double[] heat = queryHeatBelow(level, pos);
                     player.sendOverlayMessage(Component.translatable(
@@ -317,6 +331,12 @@ public final class EngineeringBlocks {
                 return InteractionResult.SUCCESS;
             }
             if (stack.is(EngineeringItems.PRESSURE_GAUGE.get())) {
+                if (player.isShiftKeyDown() && !level.isClientSide() && level.getBlockEntity(pos) instanceof AbstractEngineeringMachineBE mbe) {
+                    player.sendOverlayMessage(Component.translatable("message.earth_engineering.gauge_telemetry",
+                            mbe.primaryGaugeValue(), mbe.secondaryGaugeValue(), mbe.progressValue(), mbe.maxProgressValue()));
+                    level.playSound(null, pos, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.5F, 1.5F);
+                    return InteractionResult.SUCCESS;
+                }
                 if (!level.isClientSide() && level.getBlockEntity(pos) instanceof SteamTurbineBlockEntity be) {
                     player.sendOverlayMessage(Component.translatable(
                             "message.earth_engineering.turbine_running",
@@ -411,6 +431,12 @@ public final class EngineeringBlocks {
                 return InteractionResult.SUCCESS;
             }
             if (stack.is(EngineeringItems.PRESSURE_GAUGE.get())) {
+                if (player.isShiftKeyDown() && !level.isClientSide() && level.getBlockEntity(pos) instanceof AbstractEngineeringMachineBE mbe) {
+                    player.sendOverlayMessage(Component.translatable("message.earth_engineering.gauge_telemetry",
+                            mbe.primaryGaugeValue(), mbe.secondaryGaugeValue(), mbe.progressValue(), mbe.maxProgressValue()));
+                    level.playSound(null, pos, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.5F, 1.5F);
+                    return InteractionResult.SUCCESS;
+                }
                 if (!level.isClientSide() && level.getBlockEntity(pos) instanceof OreCrusherBlockEntity be) {
                     int pct = (be.progressTicks() * 100) / EngineeringBlockEntities.CRUSHER_PROCESS_TICKS;
                     player.sendOverlayMessage(Component.translatable("message.earth_engineering.crusher_status", pct));
