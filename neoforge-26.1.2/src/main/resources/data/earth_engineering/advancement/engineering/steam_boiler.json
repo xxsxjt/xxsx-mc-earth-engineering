@@ -23,5 +23,8 @@
       }
     }
   },
-  "parent": "earth_engineering:engineering/root"
+  "parent": "earth_engineering:engineering/root",
+  "rewards": {
+    "experience": 40
+  }
 }

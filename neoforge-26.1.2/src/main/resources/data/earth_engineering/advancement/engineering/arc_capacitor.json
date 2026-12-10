@@ -23,5 +23,8 @@
       }
     }
   },
-  "parent": "earth_engineering:engineering/steam_turbine"
+  "parent": "earth_engineering:engineering/steam_turbine",
+  "rewards": {
+    "experience": 250
+  }
 }

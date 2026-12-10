@@ -23,5 +23,8 @@
       }
     }
   },
-  "parent": "earth_engineering:engineering/steam_boiler"
+  "parent": "earth_engineering:engineering/steam_boiler",
+  "rewards": {
+    "experience": 100
+  }
 }

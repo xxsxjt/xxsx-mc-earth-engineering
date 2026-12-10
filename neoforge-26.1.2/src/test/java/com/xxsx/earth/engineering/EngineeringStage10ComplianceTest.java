@@ -133,8 +133,8 @@ class EngineeringStage10ComplianceTest {
         assertNoDuplicateDisplayNames(zhCn, "zh_cn.json");
         assertNoDuplicateDisplayNames(enUs, "en_us.json");
 
-        assertEquals("0.6.1", EarthEngineering.VERSION);
-        assertTrue(Files.readString(RES.resolve("META-INF/neoforge.mods.toml")).contains("version = \"0.6.1\""));
+        assertEquals("0.6.2", EarthEngineering.VERSION);
+        assertTrue(Files.readString(RES.resolve("META-INF/neoforge.mods.toml")).contains("version = \"0.6.2\""));
     }
 
     private static void assertNoDuplicateDisplayNames(String langJson, String filename) {

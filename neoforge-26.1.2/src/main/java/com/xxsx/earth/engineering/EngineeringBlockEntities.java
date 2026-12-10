@@ -1,5 +1,6 @@
 package com.xxsx.earth.engineering;
 
+import net.minecraft.world.WorldlyContainer;
 import com.xxsx.earth.core.api.v1.EarthCoreApi;
 import com.xxsx.earth.engineering.EngineeringRecipeCatalog.EngineeringRecipe;
 import com.xxsx.earth.engineering.EngineeringRecipeCatalog.MachineKind;
@@ -115,7 +116,24 @@ public final class EngineeringBlockEntities {
         return BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
     }
 
-    public abstract static class AbstractEngineeringMachineBE extends BlockEntity implements Container, MenuProvider {
+    public abstract static class AbstractEngineeringMachineBE extends BlockEntity implements WorldlyContainer, MenuProvider {
+        private static final int[] SLOTS_INPUT = { SLOT_PRIMARY, SLOT_AUX };
+        private static final int[] SLOTS_OUTPUT = { SLOT_OUT_0, SLOT_OUT_1 };
+
+        @Override
+        public int[] getSlotsForFace(Direction side) {
+            return side == Direction.DOWN ? SLOTS_OUTPUT : SLOTS_INPUT;
+        }
+
+        @Override
+        public boolean canPlaceItemThroughFace(int index, ItemStack stack, @Nullable Direction direction) {
+            return direction != Direction.DOWN && index < SLOT_OUT_0;
+        }
+
+        @Override
+        public boolean canTakeItemThroughFace(int index, ItemStack stack, Direction direction) {
+            return direction == Direction.DOWN && index >= SLOT_OUT_0;
+        }
         protected final MachineKind kind;
         protected final NonNullList<ItemStack> items = NonNullList.withSize(SLOT_COUNT, ItemStack.EMPTY);
 
