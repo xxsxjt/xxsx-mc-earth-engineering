@@ -19,6 +19,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
 
 /**
@@ -55,29 +56,19 @@ public final class EngineeringMachineJeiCategory implements IRecipeCategory<Engi
     }
 
     @Override
-    public IRecipeType<EngineeringRecipe> getRecipeType() {
-        return recipeType;
-    }
+    public IRecipeType<EngineeringRecipe> getRecipeType() { return recipeType; }
 
     @Override
-    public Component getTitle() {
-        return Component.translatable(kind.jeiCategoryKey());
-    }
+    public Component getTitle() { return Component.translatable(kind.jeiCategoryKey()); }
 
     @Override
-    public int getWidth() {
-        return background.getWidth();
-    }
+    public int getWidth() { return background.getWidth(); }
 
     @Override
-    public int getHeight() {
-        return background.getHeight();
-    }
+    public int getHeight() { return background.getHeight(); }
 
     @Override
-    public IDrawable getIcon() {
-        return icon;
-    }
+    public IDrawable getIcon() { return icon; }
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, EngineeringRecipe recipe, IFocusGroup focuses) {
@@ -86,7 +77,18 @@ public final class EngineeringMachineJeiCategory implements IRecipeCategory<Engi
                 .add(input)
                 .setStandardSlotBackground();
 
-        if (kind == MachineKind.ORE_CRUSHER) {
+        if (kind == MachineKind.STEAM_BOILER) {
+            builder.addSlot(RecipeIngredientRole.INPUT, 34, 18)
+                    .addItemStacks(List.of(
+                            new ItemStack(Items.COAL),
+                            new ItemStack(Items.CHARCOAL),
+                            new ItemStack(Items.CAMPFIRE)))
+                    .setStandardSlotBackground();
+        } else if (kind == MachineKind.STEAM_TURBINE) {
+            builder.addSlot(RecipeIngredientRole.INPUT, 34, 18)
+                    .add(new ItemStack(EngineeringItems.COPPER_COIL.get()))
+                    .setStandardSlotBackground();
+        } else if (kind == MachineKind.ORE_CRUSHER) {
             builder.addSlot(RecipeIngredientRole.INPUT, 34, 18)
                     .addItemStacks(List.of(
                             new ItemStack(EngineeringItems.STEAM_TURBINE_ITEM.get()),
@@ -120,9 +122,7 @@ public final class EngineeringMachineJeiCategory implements IRecipeCategory<Engi
         String header = Component.translatable(kind.titleKey()).getString()
                 + (recipe.waterMbGain() > 0 ? " · +" + recipe.waterMbGain() + " mB" : " · " + String.format("%.1fs", recipe.processTicks() / 20.0));
         g.text(font, header, 4, 3, 0xFFFFC870);
-        if (kind == MachineKind.ORE_CRUSHER) {
-            g.text(font, "+", 26, 23, 0xFFE8DFAF);
-        }
+        g.text(font, "+", 26, 23, 0xFFE8DFAF);
         g.text(font, "@", 56, 23, 0xFFAAD8FF);
         g.text(font, "->", 94, 23, 0xFFFFD98A);
 

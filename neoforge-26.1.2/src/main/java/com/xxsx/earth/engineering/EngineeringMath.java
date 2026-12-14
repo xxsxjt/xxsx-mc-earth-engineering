@@ -1,7 +1,8 @@
 package com.xxsx.earth.engineering;
 
 /**
- * Pure Rankine steam cycle, turbine RPM/electrical output, crushing yield, and truss structural span math.
+ * Pure Rankine steam cycle, firebox thermodynamics, turbine RPM/electrical output,
+ * crushing yield, and truss structural span math.
  */
 public final class EngineeringMath {
     private EngineeringMath() {}
@@ -34,6 +35,49 @@ public final class EngineeringMath {
     }
 
     /**
+     * Proportional turbine generation per 10-tick step from real drawn steam bar,
+     * boiler temperature, and optional Copper Coil stator excitation (+35%).
+     */
+    public static double turbineGeneratedWatts(double drawnBar, double steamTempC, boolean hasExcitationCoil) {
+        if (drawnBar <= 0.2) return 0.0;
+        double effectiveTemp = Math.max(140.0, steamTempC);
+        double thermalWatts = drawnBar * 560.0;
+        double baseWatts = electricalWatts(thermalWatts, effectiveTemp);
+        double excitation = hasExcitationCoil ? 1.35 : 1.0;
+        return Math.round(baseWatts * excitation * 10.0) / 10.0;
+    }
+
+    /**
+     * Internal boiler firebox burn duration in ticks for supported solid fuels.
+     */
+    public static int fireboxBurnTicks(String itemId) {
+        if (itemId == null) return 0;
+        return switch (itemId) {
+            case "minecraft:coal" -> 800;
+            case "minecraft:charcoal" -> 600;
+            case "minecraft:coal_block" -> 7200;
+            default -> 0;
+        };
+    }
+
+    /**
+     * Effective boiler temperature combining external heat source below with internal firebox combustion.
+     */
+    public static double boilerEffectiveTemp(double externalHeatC, boolean fireboxLit) {
+        if (!fireboxLit) return Math.max(25.0, externalHeatC);
+        if (externalHeatC < 100.0) return 540.0;
+        return Math.min(1350.0, externalHeatC + 320.0);
+    }
+
+    public static boolean isBoilerHighPressureSweetSpot(double steamBar) {
+        return steamBar >= 12.0 && steamBar < 17.5;
+    }
+
+    public static boolean isBoilerOverpressured(double steamBar) {
+        return steamBar >= 17.5;
+    }
+
+    /**
      * Computes structural safety factor for a horizontal steel truss span (1.0+ is safe).
      */
     public static double trussSafetyFactor(int unsupportedBlocks, int steelTrussCount) {
@@ -43,10 +87,18 @@ public final class EngineeringMath {
     }
 
     /**
-     * Crushing ore yield: steam/powered crush yields 2-3 crushed ore packs; manual crank yields 2.
+     * Crushing ore yield: steam/powered crush yields 3 crushed ore packs; manual wrench yields 2.
      */
     public static int crushingYield(boolean poweredByTurbine) {
         return poweredByTurbine ? 3 : 2;
+    }
+
+    /**
+     * Yield scaling for raw ores (base 3 -> 3 powered / 2 manual) and silk-touched copper ore blocks (base 4 -> 4 powered / 3 manual).
+     */
+    public static int crushingYieldForBase(int basePoweredCount, boolean poweredByGridOrCap) {
+        if (basePoweredCount <= 2) return basePoweredCount;
+        return poweredByGridOrCap ? basePoweredCount : Math.max(2, basePoweredCount - 1);
     }
 
     public static double stepBoilerPressure(double currentBar, int waterMb, double heatCelsius) {

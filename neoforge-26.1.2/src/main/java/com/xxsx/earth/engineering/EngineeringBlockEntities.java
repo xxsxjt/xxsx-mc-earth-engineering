@@ -1,6 +1,5 @@
 package com.xxsx.earth.engineering;
 
-import net.minecraft.world.WorldlyContainer;
 import com.xxsx.earth.core.api.v1.EarthCoreApi;
 import com.xxsx.earth.core.energy.EnergyRegistry;
 import com.xxsx.earth.core.energy.EnergyStorage;
@@ -10,19 +9,26 @@ import com.xxsx.earth.engineering.EngineeringRecipeCatalog.MachineKind;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
-import net.minecraft.world.Containers;
 import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.Containers;
 import net.minecraft.world.MenuProvider;
+import net.minecraft.world.WorldlyContainer;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -31,25 +37,23 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
-import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import org.jetbrains.annotations.Nullable;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import org.jetbrains.annotations.Nullable;
 
 /**
- * Persistent ticking BlockEntities with full Container + MenuProvider + ContainerData support
- * for Steam Boiler, Steam Turbine Dynamo, and Mechanical Ore Crusher.
+ * Real industrial machine BlockEntities for Earth: Engineering v0.9.5:
+ * - SteamBoilerBlockEntity: strict LIT/heat_level external heat + internal Coal/Charcoal firebox + 12-17.4 bar sweet-spot + safety relief valve & turbine bypass surge
+ * - SteamTurbineBlockEntity: EnergyStorage (20,000 EOU) with proportional Rankine steam-to-watts output, multi-boiler draw, Copper Coil stator boost (+35%), and real-watt capacitor charging
+ * - OreCrusherBlockEntity: EnergyStorage (2,400 EOU) accepting Turbine & EOU Grid power (3x yield, zero redstone-torch exploit), Capacitor Cell (3x portable), or Engineer's Wrench (2x manual)
  */
 public final class EngineeringBlockEntities {
     public static final int SLOT_PRIMARY = 0;
@@ -57,20 +61,22 @@ public final class EngineeringBlockEntities {
     public static final int SLOT_OUT_0 = 2;
     public static final int SLOT_OUT_1 = 3;
     public static final int SLOT_COUNT = 4;
-    public static final int DATA_COUNT = 6;
+    public static final int DATA_COUNT = 8;
 
     public static final int STATUS_IDLE = 0;
     public static final int STATUS_RUNNING = 1;
-    public static final int STATUS_NEED_HEAT = 2;
-    public static final int STATUS_NEED_WATER = 3;
-    public static final int STATUS_NEED_STEAM = 4;
-    public static final int STATUS_NEED_POWER = 5;
-    public static final int STATUS_OUTPUT_FULL = 6;
-    public static final int STATUS_PRESSURIZED = 7;
+    public static final int STATUS_PRESSURIZED = 2;
+    public static final int STATUS_NEED_HEAT = 3;
+    public static final int STATUS_NEED_WATER = 4;
+    public static final int STATUS_NEED_STEAM = 5;
+    public static final int STATUS_NEED_POWER = 6;
+    public static final int STATUS_OUTPUT_FULL = 7;
 
-    public static final int CRUSHER_PROCESS_TICKS = 70;
     public static final int MAX_BOILER_WATER_MB = 4000;
     public static final double MAX_TURBINE_WATTS = 20000.0;
+    public static final long MAX_CRUSHER_EOU = 2400L;
+    public static final int CRUSHER_PROCESS_TICKS = 70;
+    public static final double IN_WORLD_CAPACITOR_CHARGE_WATTS = 300.0;
 
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITY_TYPES =
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, EarthEngineering.MODID);
@@ -96,14 +102,7 @@ public final class EngineeringBlockEntities {
     }
 
     public static double stepBoilerPressure(double currentBar, int waterMb, double heatCelsius) {
-        if (waterMb <= 0 || heatCelsius < 100.0) {
-            return Math.max(0.0, currentBar - 0.15);
-        }
-        double targetBar = EarthCoreApi.engineering().steamPressureBar(heatCelsius);
-        if (currentBar < targetBar) {
-            return Math.min(targetBar, currentBar + 0.25);
-        }
-        return Math.max(targetBar, currentBar - 0.05);
+        return EngineeringMath.stepBoilerPressure(currentBar, waterMb, heatCelsius);
     }
 
     public static ItemStack stackForId(String itemId, int count) {
@@ -121,23 +120,28 @@ public final class EngineeringBlockEntities {
     }
 
     public abstract static class AbstractEngineeringMachineBE extends BlockEntity implements WorldlyContainer, MenuProvider {
-        private static final int[] SLOTS_INPUT = { SLOT_PRIMARY, SLOT_AUX };
+        private static final int[] SLOTS_TOP = { SLOT_PRIMARY };
+        private static final int[] SLOTS_SIDE = { SLOT_PRIMARY, SLOT_AUX };
         private static final int[] SLOTS_OUTPUT = { SLOT_OUT_0, SLOT_OUT_1 };
 
         @Override
         public int[] getSlotsForFace(Direction side) {
-            return side == Direction.DOWN ? SLOTS_OUTPUT : SLOTS_INPUT;
+            if (side == Direction.DOWN) return SLOTS_OUTPUT;
+            if (side == Direction.UP) return SLOTS_TOP;
+            return SLOTS_SIDE;
         }
 
         @Override
         public boolean canPlaceItemThroughFace(int index, ItemStack stack, @Nullable Direction direction) {
-            return direction != Direction.DOWN && index < SLOT_OUT_0;
+            if (direction == Direction.DOWN || index >= SLOT_OUT_0) return false;
+            return canPlaceItem(index, stack);
         }
 
         @Override
         public boolean canTakeItemThroughFace(int index, ItemStack stack, Direction direction) {
             return direction == Direction.DOWN && index >= SLOT_OUT_0;
         }
+
         @Override
         public void preRemoveSideEffects(BlockPos pos, BlockState state) {
             if (level != null && !level.isClientSide()) {
@@ -151,6 +155,9 @@ public final class EngineeringBlockEntities {
         public int secondaryGaugeValue() { return dataSecondaryGauge; }
         public int progressValue() { return dataProgress; }
         public int maxProgressValue() { return Math.max(1, dataMaxProgress); }
+        public int auxFlagValue() { return dataAuxFlag; }
+        public int extraAValue() { return dataExtraA; }
+        public int extraBValue() { return dataExtraB; }
 
         public boolean applyWrenchOverclock() {
             return false;
@@ -165,6 +172,8 @@ public final class EngineeringBlockEntities {
         protected int dataPrimaryGauge;
         protected int dataSecondaryGauge;
         protected int dataAuxFlag;
+        protected int dataExtraA;
+        protected int dataExtraB;
 
         protected final ContainerData containerData = new ContainerData() {
             @Override
@@ -176,6 +185,8 @@ public final class EngineeringBlockEntities {
                     case 3 -> dataPrimaryGauge;
                     case 4 -> dataSecondaryGauge;
                     case 5 -> dataAuxFlag;
+                    case 6 -> dataExtraA;
+                    case 7 -> dataExtraB;
                     default -> 0;
                 };
             }
@@ -189,6 +200,8 @@ public final class EngineeringBlockEntities {
                     case 3 -> dataPrimaryGauge = value;
                     case 4 -> dataSecondaryGauge = value;
                     case 5 -> dataAuxFlag = value;
+                    case 6 -> dataExtraA = value;
+                    case 7 -> dataExtraB = value;
                     default -> {}
                 }
             }
@@ -214,11 +227,6 @@ public final class EngineeringBlockEntities {
         public int secondaryGauge() { return dataSecondaryGauge; }
         public int progress() { return dataProgress; }
         public int maxProgress() { return Math.max(1, dataMaxProgress); }
-
-        public void applyOverclockBurst() {
-            this.dataProgress = Math.min(Math.max(1, dataMaxProgress) - 1, this.dataProgress + 35);
-            syncToClient();
-        }
 
         public void syncToClient() {
             setChanged();
@@ -261,6 +269,23 @@ public final class EngineeringBlockEntities {
             }
         }
 
+        public boolean tryInsertIntoSlot(int slot, ItemStack incoming) {
+            if (incoming.isEmpty() || !canPlaceItem(slot, incoming)) return false;
+            ItemStack existing = items.get(slot);
+            if (existing.isEmpty()) {
+                items.set(slot, incoming.copyWithCount(1));
+                syncToClient();
+                return true;
+            }
+            if (ItemStack.isSameItemSameComponents(existing, incoming)
+                    && existing.getCount() < Math.min(existing.getMaxStackSize(), getMaxStackSize())) {
+                existing.grow(1);
+                syncToClient();
+                return true;
+            }
+            return false;
+        }
+
         @Override
         public Component getDisplayName() {
             return Component.translatable(kind.titleKey());
@@ -292,7 +317,7 @@ public final class EngineeringBlockEntities {
         @Override
         public ItemStack removeItem(int slot, int amount) {
             ItemStack out = ContainerHelper.removeItem(items, slot, amount);
-            if (!out.isEmpty()) setChanged();
+            if (!out.isEmpty()) syncToClient();
             return out;
         }
 
@@ -318,7 +343,7 @@ public final class EngineeringBlockEntities {
         @Override
         public void clearContent() {
             items.clear();
-            setChanged();
+            syncToClient();
         }
 
         @Override
@@ -332,6 +357,9 @@ public final class EngineeringBlockEntities {
         private int waterMb;
         private double steamBar;
         private int intakeTicks;
+        private int fireboxTicks;
+        private int fireboxMaxTicks;
+        private double lastEffectiveTempC = 25.0;
 
         public SteamBoilerBlockEntity(BlockPos pos, BlockState state) {
             super(STEAM_BOILER_BE.get(), pos, state, MachineKind.STEAM_BOILER);
@@ -339,30 +367,58 @@ public final class EngineeringBlockEntities {
 
         public int waterMb() { return waterMb; }
         public double steamBar() { return steamBar; }
+        public int fireboxTicks() { return fireboxTicks; }
+        public double effectiveTempC() { return lastEffectiveTempC; }
+
+        public boolean addWaterMb(int amount) {
+            if (amount <= 0 || waterMb >= MAX_BOILER_WATER_MB) return false;
+            waterMb = Math.min(MAX_BOILER_WATER_MB, waterMb + amount);
+            syncToClient();
+            return true;
+        }
 
         public boolean addWaterBucket() {
-            if (waterMb >= MAX_BOILER_WATER_MB) return false;
-            waterMb = Math.min(MAX_BOILER_WATER_MB, waterMb + 1000);
-            setChanged();
-            return true;
+            return addWaterMb(1000);
+        }
+
+        /**
+         * Safely vents excess boiler pressure (4.0 bar) and redirects that burst into all adjacent Steam Turbines.
+         */
+        public int ventExcessPressure(ServerLevel sl, BlockPos pos) {
+            if (steamBar < 10.0) return 0;
+            double vented = Math.min(4.5, steamBar - 6.0);
+            steamBar = Math.max(6.0, steamBar - vented);
+            int surgedTurbines = 0;
+            for (Direction d : Direction.values()) {
+                if (sl.getBlockEntity(pos.relative(d)) instanceof SteamTurbineBlockEntity turbine) {
+                    turbine.receivePressureBypassSurge(vented * 150.0, vented * 100.0);
+                    surgedTurbines++;
+                }
+            }
+            sl.sendParticles(ParticleTypes.CLOUD, pos.getX() + 0.5, pos.getY() + 1.15, pos.getZ() + 0.5, 18, 0.25, 0.35, 0.25, 0.08);
+            sl.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.75F, 1.45F);
+            dataPrimaryGauge = (int) Math.round(steamBar * 10.0);
+            syncToClient();
+            return Math.max(1, surgedTurbines);
         }
 
         @Override
         public boolean applyWrenchOverclock() {
-            if (waterMb < 50 || (steamBar < 0.5 && dataAuxFlag <= 0)) return false;
-            steamBar = Math.min(20.0, steamBar + 2.5);
+            if (waterMb < 50 || lastEffectiveTempC < 100.0) return false;
+            steamBar = Math.min(17.2, steamBar + 2.5);
             waterMb = Math.max(0, waterMb - 50);
             syncToClient();
             return true;
         }
 
         public double drawSteam(double requestedBar) {
+            double multiplier = EngineeringMath.isBoilerHighPressureSweetSpot(steamBar) ? 1.35 : 1.0;
             double drawn = Math.min(requestedBar, Math.max(0.0, steamBar - 0.5));
             if (drawn > 0.0) {
-                steamBar -= drawn * 0.25;
+                steamBar = Math.max(0.5, steamBar - drawn * 0.22);
                 setChanged();
             }
-            return drawn;
+            return drawn * multiplier;
         }
 
         public static void serverTick(Level level, BlockPos pos, BlockState state, SteamBoilerBlockEntity be) {
@@ -398,13 +454,32 @@ public final class EngineeringBlockEntities {
                 be.dataMaxProgress = MAX_BOILER_WATER_MB;
             }
 
-            // 2. Thermodynamic Rankine boiler step every 10 ticks
-            double[] heat = EngineeringBlocks.queryHeatBelow(level, pos);
-            double heatC = heat[1];
+            // 2. Internal firebox fuel combustion (SLOT_AUX)
+            if (be.fireboxTicks > 0) {
+                be.fireboxTicks--;
+                dirty = true;
+            } else if (be.waterMb > 0) {
+                ItemStack fuel = be.items.get(SLOT_AUX);
+                int burn = EngineeringMath.fireboxBurnTicks(idOf(fuel));
+                if (burn > 0) {
+                    fuel.shrink(1);
+                    be.fireboxTicks = burn;
+                    be.fireboxMaxTicks = burn;
+                    level.playSound(null, pos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 0.45f, 1.15f);
+                    dirty = true;
+                }
+            }
+
+            // 3. Thermodynamic Rankine boiler step every 10 ticks
+            double[] externalHeat = EngineeringBlocks.queryHeatBelow(level, pos);
+            double effectiveHeatC = EngineeringMath.boilerEffectiveTemp(externalHeat[1], be.fireboxTicks > 0);
+            be.lastEffectiveTempC = effectiveHeatC;
+
             if (level.getGameTime() % 10 == 0) {
-                double nextBar = EngineeringMath.stepBoilerPressure(be.steamBar, be.waterMb, heatC);
-                if (be.waterMb > 0 && heatC >= 100.0) {
-                    be.waterMb = Math.max(0, be.waterMb - 4);
+                double nextBar = EngineeringMath.stepBoilerPressure(be.steamBar, be.waterMb, effectiveHeatC);
+                if (be.waterMb > 0 && effectiveHeatC >= 100.0) {
+                    int evap = effectiveHeatC >= 900.0 ? 6 : 4;
+                    be.waterMb = Math.max(0, be.waterMb - evap);
                 }
                 be.steamBar = nextBar;
                 boolean pressurized = be.steamBar >= 1.2;
@@ -412,21 +487,38 @@ public final class EngineeringBlockEntities {
                         && state.getValue(EngineeringBlocks.SteamBoilerBlock.PRESSURIZED) != pressurized) {
                     level.setBlock(pos, state.setValue(EngineeringBlocks.SteamBoilerBlock.PRESSURIZED, pressurized), 3);
                 }
-                if (pressurized && level instanceof ServerLevel sl && level.getGameTime() % 40 == 0) {
-                    sl.sendParticles(ParticleTypes.CLOUD, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 3, 0.15, 0.15, 0.15, 0.02);
+                if (level instanceof ServerLevel sl) {
+                    if (EngineeringMath.isBoilerOverpressured(be.steamBar) && level.getGameTime() % 20 == 0) {
+                        // Automatic Safety Relief Valve: audible whistle + steam jet + gentle updraft (never explodes base)
+                        be.steamBar = Math.max(16.2, be.steamBar - 0.45);
+                        sl.sendParticles(ParticleTypes.CLOUD, pos.getX() + 0.5, pos.getY() + 1.15, pos.getZ() + 0.5, 10, 0.16, 0.25, 0.16, 0.08);
+                        sl.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.45F, 1.75F);
+                        AABB ventZone = new AABB(pos.getX(), pos.getY() + 1.0, pos.getZ(), pos.getX() + 1.0, pos.getY() + 2.6, pos.getZ() + 1.0);
+                        for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, ventZone, LivingEntity::isAlive)) {
+                            Vec3 v = e.getDeltaMovement();
+                            e.setDeltaMovement(v.x, Math.max(v.y, 0.38), v.z);
+                            e.hurtMarked = true;
+                        }
+                    } else if (pressurized && level.getGameTime() % 40 == 0) {
+                        sl.sendParticles(ParticleTypes.CLOUD, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 3, 0.15, 0.15, 0.15, 0.02);
+                    }
                 }
                 dirty = true;
             }
 
-            // 3. Sync GUI telemetry
+            // 4. Sync GUI telemetry
             be.dataPrimaryGauge = (int) Math.round(be.steamBar * 10.0); // tenths of bar
-            be.dataSecondaryGauge = (int) Math.round(heatC);
+            be.dataSecondaryGauge = (int) Math.round(effectiveHeatC);
             be.dataAuxFlag = be.waterMb;
+            be.dataExtraA = be.fireboxTicks / 20; // remaining firebox seconds
+            be.dataExtraB = EngineeringMath.isBoilerOverpressured(be.steamBar) ? 3
+                    : (EngineeringMath.isBoilerHighPressureSweetSpot(be.steamBar) ? 2 : (be.steamBar >= 1.2 ? 1 : 0));
+
             if (be.steamBar >= 1.2) {
                 be.dataStatus = STATUS_PRESSURIZED;
             } else if (be.waterMb <= 0) {
                 be.dataStatus = STATUS_NEED_WATER;
-            } else if (heatC < 100.0) {
+            } else if (effectiveHeatC < 100.0) {
                 be.dataStatus = STATUS_NEED_HEAT;
             } else {
                 be.dataStatus = STATUS_RUNNING;
@@ -441,6 +533,8 @@ public final class EngineeringBlockEntities {
             ContainerHelper.saveAllItems(output, items);
             output.putInt("water_mb", waterMb);
             output.putDouble("steam_bar", steamBar);
+            output.putInt("firebox_ticks", fireboxTicks);
+            output.putInt("firebox_max_ticks", fireboxMaxTicks);
         }
 
         @Override
@@ -449,10 +543,21 @@ public final class EngineeringBlockEntities {
             ContainerHelper.loadAllItems(input, items);
             waterMb = Math.max(0, Math.min(MAX_BOILER_WATER_MB, input.getIntOr("water_mb", 0)));
             steamBar = Math.max(0.0, input.getDoubleOr("steam_bar", 0.0));
+            fireboxTicks = Math.max(0, input.getIntOr("firebox_ticks", 0));
+            fireboxMaxTicks = Math.max(0, input.getIntOr("firebox_max_ticks", 0));
         }
     }
 
     public static final class SteamTurbineBlockEntity extends AbstractEngineeringMachineBE implements EnergyStorage {
+        private double rpm;
+        private double storedWatts;
+        private int chargeTicks;
+        private int connectedBoilers;
+
+        public SteamTurbineBlockEntity(BlockPos pos, BlockState state) {
+            super(STEAM_TURBINE_BE.get(), pos, state, MachineKind.STEAM_TURBINE);
+        }
+
         @Override
         public String energyTypeId() { return EnergyRegistry.ELECTRICAL_CHARGE_ID; }
 
@@ -482,6 +587,30 @@ public final class EngineeringBlockEntities {
             return taken;
         }
 
+        public void receivePressureBypassSurge(double wattsGain, double rpmGain) {
+            storedWatts = Math.min(MAX_TURBINE_WATTS, storedWatts + Math.max(0.0, wattsGain));
+            rpm = Math.min(3600.0, rpm + Math.max(0.0, rpmGain));
+            syncToClient();
+        }
+
+        /**
+         * Physically charges a handheld Capacitor Cell by consuming REAL stored turbine Watts (300 W per +4 charges).
+         */
+        public boolean chargeCapacitorInWorld(ItemStack cell) {
+            if (!cell.is(EngineeringItems.CAPACITOR_CELL.get()) || cell.getDamageValue() <= 0) return false;
+            if (storedWatts < IN_WORLD_CAPACITOR_CHARGE_WATTS) return false;
+            storedWatts = Math.max(0.0, storedWatts - IN_WORLD_CAPACITOR_CHARGE_WATTS);
+            cell.setDamageValue(Math.max(0, cell.getDamageValue() - 4));
+            syncToClient();
+            return true;
+        }
+
+        public boolean hasExcitationCoil() {
+            return items.get(SLOT_AUX).is(EngineeringItems.COPPER_COIL.get());
+        }
+
+        public int connectedBoilers() { return connectedBoilers; }
+
         @Override
         public boolean applyWrenchOverclock() {
             if (rpm <= 50.0) return false;
@@ -489,14 +618,6 @@ public final class EngineeringBlockEntities {
             rpm = Math.min(3600.0, rpm + 350.0);
             syncToClient();
             return true;
-        }
-
-        private double rpm;
-        private double storedWatts;
-        private int chargeTicks;
-
-        public SteamTurbineBlockEntity(BlockPos pos, BlockState state) {
-            super(STEAM_TURBINE_BE.get(), pos, state, MachineKind.STEAM_TURBINE);
         }
 
         public double rpm() { return rpm; }
@@ -511,18 +632,28 @@ public final class EngineeringBlockEntities {
 
         public static void serverTick(Level level, BlockPos pos, BlockState state, SteamTurbineBlockEntity be) {
             boolean dirty = false;
+            boolean hasCoil = be.hasExcitationCoil();
 
-            // 1. Steam draw & turbine generation every 10 ticks
+            // 1. Proportional steam draw & turbine generation every 10 ticks (supports up to 2 boilers!)
             if (level.getGameTime() % 10 == 0) {
                 double drawnBar = 0.0;
+                double maxTemp = 120.0;
+                int activeBoilers = 0;
                 for (Direction d : Direction.values()) {
                     if (level.getBlockEntity(pos.relative(d)) instanceof SteamBoilerBlockEntity boiler) {
-                        drawnBar += boiler.drawSteam(2.5);
+                        double pulled = boiler.drawSteam(2.5);
+                        if (pulled > 0.1) {
+                            drawnBar += pulled;
+                            maxTemp = Math.max(maxTemp, boiler.effectiveTempC());
+                            activeBoilers++;
+                            if (activeBoilers >= 2) break;
+                        }
                     }
                 }
+                be.connectedBoilers = activeBoilers;
                 if (drawnBar > 0.2) {
-                    be.rpm = EngineeringMath.turbineRpm(drawnBar + 1.5);
-                    double watts = EngineeringMath.electricalWatts(1200.0, 400.0);
+                    be.rpm = EngineeringMath.turbineRpm(drawnBar * 2.4 + 1.0);
+                    double watts = EngineeringMath.turbineGeneratedWatts(drawnBar, maxTemp, hasCoil);
                     be.storedWatts = Math.min(MAX_TURBINE_WATTS, be.storedWatts + watts * 0.25);
                     if (level instanceof ServerLevel sl && level.getGameTime() % 30 == 0) {
                         sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, pos.getX() + 0.5, pos.getY() + 1.05, pos.getZ() + 0.5, 3, 0.2, 0.1, 0.2, 0.02);
@@ -543,7 +674,6 @@ public final class EngineeringBlockEntities {
             boolean charging = false;
             if (cell.is(EngineeringItems.CAPACITOR_CELL.get())) {
                 if (cell.getDamageValue() == 0) {
-                    // Already full: move to output if open
                     if (be.items.get(SLOT_OUT_0).isEmpty()) {
                         be.items.set(SLOT_OUT_0, cell.copy());
                         be.items.set(SLOT_PRIMARY, ItemStack.EMPTY);
@@ -578,7 +708,7 @@ public final class EngineeringBlockEntities {
                 be.dataMaxProgress = 60;
             }
 
-            // 2b. Push generated electrical charge into adjacent Earth Core EnergyStorage grid every 5 ticks
+            // 3. Push generated electrical charge into ANY adjacent Earth Core EnergyStorage (cables, crushers, electrolysis)
             if (be.storedWatts >= 10.0 && level.getGameTime() % 5 == 0) {
                 long budget = Math.min(240L, (long) Math.floor(be.storedWatts));
                 for (Direction d : Direction.values()) {
@@ -595,10 +725,12 @@ public final class EngineeringBlockEntities {
                 }
             }
 
-            // 3. Sync GUI telemetry
+            // 4. Sync GUI telemetry
             be.dataPrimaryGauge = (int) Math.round(be.storedWatts);
             be.dataSecondaryGauge = (int) Math.round(be.rpm);
-            be.dataAuxFlag = be.rpm > 50.0 ? 1 : 0;
+            be.dataAuxFlag = hasCoil ? 1 : 0;
+            be.dataExtraA = be.connectedBoilers;
+            be.dataExtraB = (int) MAX_TURBINE_WATTS;
             if (charging) {
                 be.dataStatus = STATUS_RUNNING;
             } else if (be.dataStatus != STATUS_OUTPUT_FULL) {
@@ -627,7 +759,45 @@ public final class EngineeringBlockEntities {
         }
     }
 
-    public static final class OreCrusherBlockEntity extends AbstractEngineeringMachineBE {
+    public static final class OreCrusherBlockEntity extends AbstractEngineeringMachineBE implements EnergyStorage {
+        private int progressTicks;
+        private long storedEnergy;
+
+        public OreCrusherBlockEntity(BlockPos pos, BlockState state) {
+            super(ORE_CRUSHER_BE.get(), pos, state, MachineKind.ORE_CRUSHER);
+        }
+
+        @Override
+        public String energyTypeId() { return EnergyRegistry.ELECTRICAL_CHARGE_ID; }
+
+        @Override
+        public long stored() { return storedEnergy; }
+
+        @Override
+        public long capacity() { return MAX_CRUSHER_EOU; }
+
+        @Override
+        public boolean canInsert() { return true; }
+
+        @Override
+        public boolean canExtract() { return false; }
+
+        @Override
+        public long insert(long maxAmount, boolean simulate) {
+            long room = Math.max(0L, MAX_CRUSHER_EOU - storedEnergy);
+            long accepted = Math.max(0L, Math.min(maxAmount, room));
+            if (!simulate && accepted > 0L) {
+                storedEnergy += accepted;
+                setChanged();
+            }
+            return accepted;
+        }
+
+        @Override
+        public long extract(long maxAmount, boolean simulate) { return 0L; }
+
+        public long storedEnergy() { return storedEnergy; }
+
         @Override
         public boolean applyWrenchOverclock() {
             if (items.get(SLOT_PRIMARY).isEmpty() || progressTicks <= 0) return false;
@@ -638,32 +808,36 @@ public final class EngineeringBlockEntities {
             return true;
         }
 
-        private int progressTicks;
-
-        public OreCrusherBlockEntity(BlockPos pos, BlockState state) {
-            super(ORE_CRUSHER_BE.get(), pos, state, MachineKind.ORE_CRUSHER);
-        }
-
         public int progressTicks() { return progressTicks; }
 
         public static void serverTick(Level level, BlockPos pos, BlockState state, OreCrusherBlockEntity be) {
             boolean dirty = false;
 
-            // Detect power mode even when idle so GUI gauge is live
-            SteamTurbineBlockEntity adjacentTurbine = null;
-            for (Direction d : Direction.values()) {
-                if (level.getBlockEntity(pos.relative(d)) instanceof SteamTurbineBlockEntity turbine && turbine.storedWatts() >= 10.0) {
-                    adjacentTurbine = turbine;
-                    break;
+            // 1. Pull electrical power into internal EOU buffer from adjacent Steam Turbines or EOU Grid cables/sources
+            if (be.storedEnergy < MAX_CRUSHER_EOU && level.getGameTime() % 5 == 0) {
+                long need = Math.min(120L, MAX_CRUSHER_EOU - be.storedEnergy);
+                for (Direction d : Direction.values()) {
+                    if (need <= 0L) break;
+                    BlockEntity adj = level.getBlockEntity(pos.relative(d));
+                    if (adj instanceof EnergyStorage src && src != be && src.canExtract()
+                            && EnergyRegistry.ELECTRICAL_CHARGE_ID.equals(src.energyTypeId())) {
+                        EnergyTransferResult tr = EarthCoreApi.energyTransfer().transferDirect(src, be, need, false);
+                        if (tr.allowed() && tr.targetInserted() > 0L) {
+                            need -= tr.targetInserted();
+                            dirty = true;
+                        }
+                    }
                 }
             }
-            boolean redstonePower = level.hasNeighborSignal(pos);
+
+            // 2. Honest 3-tier power evaluation (ZERO redstone-torch free infinite power exploit!)
+            boolean gridPower = be.storedEnergy >= 4L;
             ItemStack aux = be.items.get(SLOT_AUX);
             boolean capacitorPower = aux.is(EngineeringItems.CAPACITOR_CELL.get()) && aux.getDamageValue() < aux.getMaxDamage() - 1;
             boolean wrenchPower = aux.is(EngineeringItems.ENGINEER_WRENCH.get()) && aux.getDamageValue() < aux.getMaxDamage() - 1;
 
-            int powerMode = 0; // 0=none, 1=wrench (2x), 2=turbine/grid (3x), 3=capacitor (3x)
-            if (adjacentTurbine != null || redstonePower) {
+            int powerMode = 0; // 0=none, 1=wrench (2x), 2=grid/turbine EOU (3x), 3=capacitor (3x)
+            if (gridPower) {
                 powerMode = 2;
             } else if (capacitorPower) {
                 powerMode = 3;
@@ -672,8 +846,10 @@ public final class EngineeringBlockEntities {
             }
 
             be.dataAuxFlag = powerMode;
-            be.dataPrimaryGauge = powerMode >= 2 ? 100 : (powerMode == 1 ? 55 : 0);
+            be.dataPrimaryGauge = (int) be.storedEnergy;
             be.dataSecondaryGauge = EngineeringMath.crushingYield(powerMode >= 2);
+            be.dataExtraA = powerMode == 2 ? 4 : 0; // active EOU/tick draw
+            be.dataExtraB = (int) MAX_CRUSHER_EOU;
 
             ItemStack input = be.items.get(SLOT_PRIMARY);
             Optional<EngineeringRecipe> matchOpt = EngineeringRecipeCatalog.findMatch(MachineKind.ORE_CRUSHER, idOf(input));
@@ -701,7 +877,7 @@ public final class EngineeringBlockEntities {
 
             EngineeringRecipe recipe = matchOpt.get();
             int out0Count = recipe.isOreYieldScaled()
-                    ? EngineeringMath.crushingYield(powerMode >= 2)
+                    ? EngineeringMath.crushingYieldForBase(recipe.out0Count(), powerMode >= 2)
                     : recipe.out0Count();
             ItemStack out0 = stackForId(recipe.out0Id(), out0Count);
             ItemStack out1 = recipe.hasSecondaryOutput() ? stackForId(recipe.out1Id(), recipe.out1Count()) : ItemStack.EMPTY;
@@ -711,12 +887,21 @@ public final class EngineeringBlockEntities {
                 return;
             }
 
-            // Consume turbine power per tick if driven by turbine
-            if (adjacentTurbine != null) {
-                adjacentTurbine.consumeWatts(8.0);
+            // Consume real electrical EOU ONLY while actively crushing
+            if (powerMode == 2) {
+                be.storedEnergy = Math.max(0L, be.storedEnergy - 4L);
+                be.dataPrimaryGauge = (int) be.storedEnergy;
             }
 
-            be.dataMaxProgress = powerMode >= 2 ? recipe.processTicks() : recipe.processTicks() + 20;
+            int baseTicks = recipe.processTicks();
+            if (powerMode == 2 && be.storedEnergy >= MAX_CRUSHER_EOU / 2) {
+                be.dataMaxProgress = Math.max(20, (int) Math.round(baseTicks * 0.85)); // high-voltage grid speed bonus
+            } else if (powerMode >= 2) {
+                be.dataMaxProgress = baseTicks;
+            } else {
+                be.dataMaxProgress = baseTicks + 20;
+            }
+
             be.progressTicks++;
             be.dataProgress = be.progressTicks;
             be.dataStatus = STATUS_RUNNING;
@@ -739,7 +924,8 @@ public final class EngineeringBlockEntities {
                 if (!out1.isEmpty()) {
                     be.insertOutput(SLOT_OUT_1, out1);
                 }
-                level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.55f, 1.2f);
+                level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.45f, 1.25f);
+                be.syncToClient();
             }
 
             if (dirty) be.setChanged();
@@ -750,6 +936,7 @@ public final class EngineeringBlockEntities {
             super.saveAdditional(output);
             ContainerHelper.saveAllItems(output, items);
             output.putInt("progress_ticks", progressTicks);
+            output.putLong("stored_energy", storedEnergy);
         }
 
         @Override
@@ -757,6 +944,7 @@ public final class EngineeringBlockEntities {
             super.loadAdditional(input);
             ContainerHelper.loadAllItems(input, items);
             progressTicks = Math.max(0, input.getIntOr("progress_ticks", 0));
+            storedEnergy = Math.max(0L, Math.min(MAX_CRUSHER_EOU, input.getLongOr("stored_energy", 0L)));
         }
     }
 }

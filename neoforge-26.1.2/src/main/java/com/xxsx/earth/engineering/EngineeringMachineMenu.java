@@ -1,9 +1,11 @@
 package com.xxsx.earth.engineering;
 
 import com.xxsx.earth.engineering.EngineeringBlockEntities.AbstractEngineeringMachineBE;
+import com.xxsx.earth.engineering.EngineeringBlockEntities.SteamBoilerBlockEntity;
 import com.xxsx.earth.engineering.EngineeringRecipeCatalog.MachineKind;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -22,6 +24,8 @@ import org.anti_ad.mc.ipn.api.IPNPlayerSideOnly;
  */
 @IPNPlayerSideOnly
 public final class EngineeringMachineMenu extends AbstractContainerMenu {
+    public static final int BTN_VENT = 1;
+
     private static final int MACHINE_SLOT_COUNT = EngineeringBlockEntities.SLOT_COUNT;
     private static final int PLAYER_INV_START = MACHINE_SLOT_COUNT;
     private static final int PLAYER_INV_END = PLAYER_INV_START + 27;
@@ -65,7 +69,7 @@ public final class EngineeringMachineMenu extends AbstractContainerMenu {
             }
         });
 
-        // Slot 1: Auxiliary drive slot (36, 52) — Capacitor Cell or Engineer Wrench for Ore Crusher
+        // Slot 1: Auxiliary slot (36, 52) — Boiler Firebox Fuel | Turbine Copper Coil | Crusher Capacitor/Wrench
         this.addSlot(new Slot(container, EngineeringBlockEntities.SLOT_AUX, 36, 52) {
             @Override
             public boolean mayPlace(ItemStack stack) {
@@ -91,6 +95,17 @@ public final class EngineeringMachineMenu extends AbstractContainerMenu {
         return MachineKind.STEAM_BOILER;
     }
 
+    @Override
+    public boolean clickMenuButton(Player player, int id) {
+        if (id == BTN_VENT && kind == MachineKind.STEAM_BOILER && player.level() instanceof ServerLevel sl) {
+            if (sl.getBlockEntity(pos) instanceof SteamBoilerBlockEntity boiler && boiler.steamBar() >= 10.0) {
+                boiler.ventExcessPressure(sl, pos);
+                return true;
+            }
+        }
+        return false;
+    }
+
     public MachineKind kind() { return kind; }
     public BlockPos blockPos() { return pos; }
     public int progress() { return data.get(0); }
@@ -99,6 +114,8 @@ public final class EngineeringMachineMenu extends AbstractContainerMenu {
     public int primaryGauge() { return data.get(3); }
     public int secondaryGauge() { return data.get(4); }
     public int auxFlag() { return data.get(5); }
+    public int extraA() { return data.get(6); }
+    public int extraB() { return data.get(7); }
 
     @Override
     public boolean stillValid(Player player) {

@@ -1,6 +1,5 @@
 package com.xxsx.earth.engineering;
 
-import com.xxsx.earth.core.api.v1.EarthCoreApi;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -12,6 +11,10 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.npc.villager.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
@@ -71,21 +74,39 @@ public final class EngineeringItems {
 
     private EngineeringItems() {}
 
+    /**
+     * Friendly-fire-safe offensive targeting guard: NEVER fries villagers, tamed pets,
+     * allied players, or peaceful livestock.
+     */
+    public static boolean isValidOffensiveTarget(LivingEntity target, Player user) {
+        if (target == null || target == user || !target.isAlive()) return false;
+        if (target instanceof AbstractVillager) return false;
+        if (target instanceof TamableAnimal tamable && tamable.isTame()) return false;
+        if (user.isAlliedTo(target)) return false;
+        if (target instanceof Enemy) return true;
+        return target instanceof Mob mob && mob.getTarget() == user;
+    }
+
+    /**
+     * Industrial Pressure & Diagnostic Gauge:
+     * Operates strictly on Engineering blocks (diagnostic particles + Boiler Steam Bypass Surge + Steel Truss span check).
+     * Never spams dev telemetry popups when clicking empty air.
+     */
     public static final class PressureGaugeItem extends Item {
         public PressureGaugeItem(Properties props) { super(props); }
 
         @Override
         public InteractionResult use(Level level, Player player, InteractionHand hand) {
-            if (level.isClientSide()) return InteractionResult.SUCCESS;
-            int heatSources = EarthCoreApi.engineering().allHeatSources().size();
-            int loads = EarthCoreApi.engineering().allKineticLoads().size();
-            int anomalies = EarthCoreApi.vanillaAnomalies().all().size();
-            player.sendOverlayMessage(Component.translatable(
-                    "message.earth_engineering.gauge_summary", heatSources, loads, anomalies));
-            return InteractionResult.SUCCESS;
+            return InteractionResult.PASS;
         }
     }
 
+    /**
+     * Portable Arc Capacitor Cell:
+     * - Recharges inside Steam Turbine GUI or by Right-Clicking a Turbine with >= 300 W stored
+     * - Powers Ore Crusher at 3x yield in Slot 1
+     * - Field discharge: hits hostile targets within 5 blocks with branching electric arcs (friendly-fire safe, never wastes charge on empty air unless sneaking)
+     */
     public static final class CapacitorCellItem extends Item {
         public CapacitorCellItem(Properties props) { super(props); }
 
@@ -94,15 +115,23 @@ public final class EngineeringItems {
             if (level.isClientSide()) return InteractionResult.SUCCESS;
             ItemStack stack = player.getItemInHand(hand);
             if (stack.getDamageValue() >= stack.getMaxDamage() - 1 && !player.isCreative()) {
+                level.playSound(null, player.blockPosition(), SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.PLAYERS, 0.45F, 0.7F);
                 player.sendOverlayMessage(Component.translatable("message.earth_engineering.capacitor_empty"));
                 return InteractionResult.CONSUME;
             }
             if (level instanceof ServerLevel sl) {
-                AABB area = player.getBoundingBox().inflate(4.0);
+                AABB area = player.getBoundingBox().inflate(5.0);
+                var targets = sl.getEntitiesOfClass(LivingEntity.class, area, e -> isValidOffensiveTarget(e, player));
+                if (targets.isEmpty() && !player.isShiftKeyDown()) {
+                    sl.playSound(null, player.blockPosition(), SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.PLAYERS, 0.35F, 1.1F);
+                    player.sendOverlayMessage(Component.translatable("message.earth_engineering.capacitor_no_hostiles"));
+                    return InteractionResult.CONSUME;
+                }
                 int hit = 0;
-                for (LivingEntity target : sl.getEntitiesOfClass(LivingEntity.class, area, e -> e != player && e.isAlive())) {
-                    target.hurtServer(sl, sl.damageSources().lightningBolt(), 6.0f);
+                for (LivingEntity target : targets) {
+                    target.hurtServer(sl, sl.damageSources().lightningBolt(), 7.0f);
                     target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 100, 1));
+                    target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 0));
                     for (int step = 1; step <= 6; step++) {
                         double t = step / 6.0D;
                         double ax = player.getX() + (target.getX() - player.getX()) * t;
@@ -118,7 +147,9 @@ public final class EngineeringItems {
                 if (!player.isCreative()) {
                     stack.setDamageValue(Math.min(stack.getMaxDamage() - 1, stack.getDamageValue() + 2));
                 }
-                player.sendOverlayMessage(Component.translatable("message.earth_engineering.capacitor_discharge", hit));
+                if (hit > 0) {
+                    player.sendOverlayMessage(Component.translatable("message.earth_engineering.capacitor_discharge", hit));
+                }
             }
             return InteractionResult.SUCCESS;
         }

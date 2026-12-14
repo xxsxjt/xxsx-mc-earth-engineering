@@ -26,15 +26,18 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Live 3D BlockEntityRenderer for Earth: Engineering machines:
- * - Steam Turbine: high-speed spinning copper coil rotor + cyan electric halo
- * - Steam Boiler: pulsing emissive furnace glow
- * - Ore Crusher: spinning/bobbing raw ore or crushed dust inside hopper
+ * Live 3D BlockEntityRenderer for Earth: Engineering machines (v0.9.5):
+ * - Uses verified existing block textures (steam_turbine_side_running.png & steam_boiler_side_pressurized.png)
+ *   eliminating the missing-texture purple/black quad bug!
+ * - Steam Turbine: RPM-proportional spinning copper coil rotor + electric halo
+ * - Steam Boiler: pulsing pressurized glow + feedwater preview
+ * - Ore Crusher: vibrating raw ore / crushed dust inside top hopper
  */
 public final class EngineeringBlockEntityRenderer<T extends AbstractEngineeringMachineBE>
         implements BlockEntityRenderer<T, EngineeringBlockEntityRenderer.EngRenderState> {
 
-    private static final Identifier GLOW_TEX = EarthEngineering.id("textures/block/steam_turbine_running.png");
+    private static final Identifier TURBINE_GLOW_TEX = EarthEngineering.id("textures/block/steam_turbine_side_running.png");
+    private static final Identifier BOILER_GLOW_TEX = EarthEngineering.id("textures/block/steam_boiler_side_pressurized.png");
     private static final int FULLBRIGHT = 0x00F000F0;
     private final ItemModelResolver itemModelResolver;
 
@@ -55,6 +58,7 @@ public final class EngineeringBlockEntityRenderer<T extends AbstractEngineeringM
         state.running = be.statusCode() == EngineeringBlockEntities.STATUS_RUNNING
                 || be.statusCode() == EngineeringBlockEntities.STATUS_PRESSURIZED;
         state.gauge = be.primaryGauge();
+        state.secondary = be.secondaryGauge();
         ItemStack display = switch (be.kind()) {
             case STEAM_TURBINE -> new ItemStack(EngineeringItems.COPPER_COIL.get());
             case ORE_CRUSHER -> !be.getItem(EngineeringBlockEntities.SLOT_PRIMARY).isEmpty()
@@ -78,33 +82,34 @@ public final class EngineeringBlockEntityRenderer<T extends AbstractEngineeringM
         if (!state.displayItem.isEmpty()) {
             poseStack.pushPose();
             if (state.kind == MachineKind.STEAM_TURBINE) {
-                float speed = state.running ? 16.0F : 0.8F;
-                poseStack.translate(0.0F, 1.12F, 0.0F);
+                float speed = state.running ? Math.max(4.0F, Math.min(26.0F, state.secondary / 90.0F)) : 0.6F;
+                poseStack.translate(0.0F, 1.10F, 0.0F);
                 poseStack.mulPose(Axis.YP.rotationDegrees(state.animTime * speed));
-                poseStack.scale(0.52F, 0.52F, 0.52F);
+                poseStack.scale(0.50F, 0.50F, 0.50F);
             } else if (state.kind == MachineKind.ORE_CRUSHER) {
-                float shake = state.running ? Mth.sin(state.animTime * 1.4F) * 0.04F : 0.0F;
+                float shake = state.running ? Mth.sin(state.animTime * 1.4F) * 0.035F : 0.0F;
                 poseStack.translate(shake, 0.96F, -shake);
                 poseStack.mulPose(Axis.YP.rotationDegrees(state.animTime * (state.running ? 9.0F : 1.0F)));
-                poseStack.scale(0.46F, 0.46F, 0.46F);
+                poseStack.scale(0.45F, 0.45F, 0.45F);
             } else {
                 poseStack.translate(0.0F, 1.08F, 0.0F);
                 poseStack.mulPose(Axis.YP.rotationDegrees(state.animTime * 2.0F));
-                poseStack.scale(0.38F, 0.38F, 0.38F);
+                poseStack.scale(0.36F, 0.36F, 0.36F);
             }
             state.displayItem.submit(poseStack, collector, state.running ? FULLBRIGHT : state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
             poseStack.popPose();
         }
         if (state.running) {
+            Identifier glowTex = state.kind == MachineKind.STEAM_BOILER ? BOILER_GLOW_TEX : TURBINE_GLOW_TEX;
             int r = state.kind == MachineKind.STEAM_TURBINE ? 80 : 255;
-            int g = state.kind == MachineKind.STEAM_TURBINE ? 225 : 145;
-            int b = state.kind == MachineKind.STEAM_TURBINE ? 255 : 55;
-            int alpha = (int) (105 + Mth.sin(state.animTime * 0.25F) * 30.0F);
-            float y = state.kind == MachineKind.STEAM_TURBINE ? 1.02F : 0.86F;
-            float rad = 0.28F;
+            int g = state.kind == MachineKind.STEAM_TURBINE ? 225 : 150;
+            int b = state.kind == MachineKind.STEAM_TURBINE ? 255 : 65;
+            int alpha = (int) (85 + Mth.sin(state.animTime * 0.25F) * 25.0F);
+            float y = state.kind == MachineKind.STEAM_TURBINE ? 1.01F : 0.88F;
+            float rad = 0.24F;
             poseStack.pushPose();
             poseStack.translate(0.0F, y, 0.0F);
-            collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucentEmissive(GLOW_TEX), (pose, vc) -> {
+            collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucentEmissive(glowTex), (pose, vc) -> {
                 vc.addVertex(pose, -rad, 0, -rad).setColor(r, g, b, alpha).setUv(0, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULLBRIGHT).setNormal(pose, 0, 1, 0);
                 vc.addVertex(pose,  rad, 0, -rad).setColor(r, g, b, alpha).setUv(1, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULLBRIGHT).setNormal(pose, 0, 1, 0);
                 vc.addVertex(pose,  rad, 0,  rad).setColor(r, g, b, alpha).setUv(1, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULLBRIGHT).setNormal(pose, 0, 1, 0);
@@ -120,6 +125,7 @@ public final class EngineeringBlockEntityRenderer<T extends AbstractEngineeringM
         public MachineKind kind = MachineKind.STEAM_BOILER;
         public boolean running = false;
         public int gauge = 0;
+        public int secondary = 0;
         public float animTime = 0.0F;
     }
 }

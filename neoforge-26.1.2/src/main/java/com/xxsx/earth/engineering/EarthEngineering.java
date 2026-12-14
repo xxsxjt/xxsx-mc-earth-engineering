@@ -1,7 +1,6 @@
 package com.xxsx.earth.engineering;
 
 import com.mojang.brigadier.Command;
-import com.mojang.logging.LogUtils;
 import com.xxsx.earth.core.api.v1.EarthCoreApi;
 import com.xxsx.earth.engineering.client.EarthEngineeringClient;
 import net.minecraft.commands.Commands;
@@ -19,12 +18,13 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @Mod(EarthEngineering.MODID)
 public final class EarthEngineering {
     public static final String MODID = "earth_engineering";
-    public static final String VERSION = "0.6.4";
-    public static final Logger LOGGER = LogUtils.getLogger();
+    public static final String VERSION = "0.9.5";
+    public static final Logger LOGGER = LoggerFactory.getLogger(MODID);
 
     public static final DeferredRegister<MenuType<?>> MENUS =
             DeferredRegister.create(Registries.MENU, MODID);
