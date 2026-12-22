@@ -16,7 +16,10 @@ sourceSets {
 }
 
 neoForge {
-    version = '26.1.2.124'
+    enable {
+        version = '26.1.2.124'
+        disableRecompilation = (findProperty('disableRecompilation') ?: 'false').toString().toBoolean()
+    }
     runs {
         server {
             server()
