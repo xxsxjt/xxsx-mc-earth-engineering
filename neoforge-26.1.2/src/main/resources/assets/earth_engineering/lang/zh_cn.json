@@ -46,7 +46,7 @@
   "screen.earth_engineering.meter.boiler_overpressure": "超压警告（>= 17.5 bar）：安全阀自动排汽，可点击[泄压]旁通增压汽轮机",
   "screen.earth_engineering.meter.boiler_hint": "下方放置已点燃营火/岩浆/锻造炉，或在副槽投入煤炭/木炭均可加热。",
   "screen.earth_engineering.meter.turbine_watts": "蓄电：%s EOU | 转速：%s RPM",
-  "screen.earth_engineering.meter.turbine_coil_active": "铜线圈励磁已启用：发电效率 +35%",
+  "screen.earth_engineering.meter.turbine_coil_active": "铜线圈励磁已启用：发电效率 +35%%",
   "screen.earth_engineering.meter.turbine_coil_hint": "在下方副槽装入漆包铜线圈可提升 +35% 发电效率。",
   "screen.earth_engineering.meter.turbine_hint": "最多同时抽取 2 座邻接锅炉蒸汽，自动向周围电网/碎矿机/电解池输电。",
   "screen.earth_engineering.meter.crusher_grid": "EOU 电网 / 汽轮机驱动（3 倍矿产，高电量提速 15%）",

@@ -75,7 +75,7 @@ public final class EngineeringMachineScreen extends AbstractContainerScreen<Engi
                 Button.builder(Component.literal("?"), btn -> {
                     this.showRecipeGuide = !this.showRecipeGuide;
                     updateButtonStates();
-                }).bounds(x + 154, y + 5, 16, 14).build()
+                }).bounds(x + 154, y + 3, 16, 16).build()
         );
 
         if (this.menu.kind() == MachineKind.STEAM_BOILER) {
@@ -355,7 +355,7 @@ public final class EngineeringMachineScreen extends AbstractContainerScreen<Engi
             return;
         }
 
-        if (this.isHovering(154, 5, 16, 14, mouseX, mouseY)) {
+        if (this.isHovering(154, 3, 16, 16, mouseX, mouseY)) {
             g.setComponentTooltipForNextFrame(this.font,
                     List.of(Component.translatable("screen.earth_engineering.guide.toggle").withStyle(ChatFormatting.YELLOW)),
                     mouseX, mouseY);
