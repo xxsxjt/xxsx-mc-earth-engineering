@@ -672,6 +672,7 @@ public final class EngineeringBlockEntities {
             // 2. Capacitor Cell recharging in SLOT_PRIMARY -> SLOT_OUT_0
             ItemStack cell = be.items.get(SLOT_PRIMARY);
             boolean charging = false;
+            boolean outputBlocked = false;
             if (cell.is(EngineeringItems.CAPACITOR_CELL.get())) {
                 if (cell.getDamageValue() == 0) {
                     if (be.items.get(SLOT_OUT_0).isEmpty()) {
@@ -680,7 +681,7 @@ public final class EngineeringBlockEntities {
                         be.chargeTicks = 0;
                         dirty = true;
                     } else {
-                        be.dataStatus = STATUS_OUTPUT_FULL;
+                        outputBlocked = true;
                     }
                 } else if (be.storedWatts >= 10.0) {
                     if (be.items.get(SLOT_OUT_0).isEmpty()) {
@@ -699,7 +700,7 @@ public final class EngineeringBlockEntities {
                         }
                         dirty = true;
                     } else {
-                        be.dataStatus = STATUS_OUTPUT_FULL;
+                        outputBlocked = true;
                     }
                 }
             } else {
@@ -731,11 +732,7 @@ public final class EngineeringBlockEntities {
             be.dataAuxFlag = hasCoil ? 1 : 0;
             be.dataExtraA = be.connectedBoilers;
             be.dataExtraB = (int) MAX_TURBINE_WATTS;
-            if (charging) {
-                be.dataStatus = STATUS_RUNNING;
-            } else if (be.dataStatus != STATUS_OUTPUT_FULL) {
-                be.dataStatus = be.rpm > 50.0 ? STATUS_PRESSURIZED : (be.storedWatts >= 100.0 ? STATUS_IDLE : STATUS_NEED_STEAM);
-            }
+            be.dataStatus = EngineeringMath.resolveTurbineStatus(charging, outputBlocked, be.rpm, be.storedWatts);
 
             if (dirty) be.setChanged();
         }
@@ -884,6 +881,7 @@ public final class EngineeringBlockEntities {
 
             if (!be.canFitOutput(SLOT_OUT_0, out0) || (!out1.isEmpty() && !be.canFitOutput(SLOT_OUT_1, out1))) {
                 be.dataStatus = STATUS_OUTPUT_FULL;
+                if (dirty) be.setChanged();
                 return;
             }
 

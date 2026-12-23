@@ -111,4 +111,33 @@ public final class EngineeringMath {
         }
         return Math.max(targetBar, currentBar - 0.05);
     }
+
+    /**
+     * Stateless per-tick Steam Turbine GUI status resolution so STATUS_OUTPUT_FULL
+     * clears immediately once the blocked output/input slot is freed.
+     */
+    public static int resolveTurbineStatus(boolean charging, boolean outputBlocked, double rpm, double storedWatts) {
+        if (charging) return EngineeringBlockEntities.STATUS_RUNNING;
+        if (outputBlocked) return EngineeringBlockEntities.STATUS_OUTPUT_FULL;
+        if (rpm > 50.0) return EngineeringBlockEntities.STATUS_PRESSURIZED;
+        return storedWatts >= 100.0 ? EngineeringBlockEntities.STATUS_IDLE : EngineeringBlockEntities.STATUS_NEED_STEAM;
+    }
+
+    /**
+     * Computes a viewport-safe X coordinate for the side Recipe Guide panel:
+     * prefers left of the machine GUI, flips right if left would clip off-screen and right fits,
+     * and clamps within [4, max(4, screenWidth - guideWidth - 4)].
+     */
+    public static int computeGuidePanelX(int leftPos, int imageWidth, int screenWidth, int guideWidth) {
+        int leftCandidate = leftPos - guideWidth - 4;
+        if (leftCandidate >= 4) {
+            return leftCandidate;
+        }
+        int rightCandidate = leftPos + imageWidth + 4;
+        if (rightCandidate + guideWidth <= screenWidth - 4) {
+            return rightCandidate;
+        }
+        int maxX = Math.max(4, screenWidth - guideWidth - 4);
+        return Math.max(4, Math.min(maxX, leftCandidate));
+    }
 }

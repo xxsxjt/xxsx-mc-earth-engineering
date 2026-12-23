@@ -3,6 +3,7 @@ package com.xxsx.earth.engineering.client;
 import com.xxsx.earth.engineering.EarthEngineering;
 import com.xxsx.earth.engineering.EngineeringBlockEntities;
 import com.xxsx.earth.engineering.EngineeringMachineMenu;
+import com.xxsx.earth.engineering.EngineeringMath;
 import com.xxsx.earth.engineering.EngineeringRecipeCatalog;
 import com.xxsx.earth.engineering.EngineeringRecipeCatalog.EngineeringRecipe;
 import com.xxsx.earth.engineering.EngineeringRecipeCatalog.MachineKind;
@@ -57,7 +58,7 @@ public final class EngineeringMachineScreen extends AbstractContainerScreen<Engi
     }
 
     private int guidePanelX() {
-        return this.leftPos - GUIDE_W - 4;
+        return EngineeringMath.computeGuidePanelX(this.leftPos, this.imageWidth, this.width, GUIDE_W);
     }
 
     private int totalGuidePages() {
